@@ -1,0 +1,21 @@
+# Agent 主循环与工具配置
+agent:
+  max_steps: 30                 # 最大模型调用轮数
+  max_tokens: 200000            # Token 总预算（输入 + 输出）
+  max_wall_time_seconds: 1800   # 总耗时预算（秒）
+  max_tool_output_chars: 8000   # 单次工具输出反馈给模型的最大字符数
+  max_tool_calls_per_step: 4    # 每轮模型响应最多执行的工具调用数
+
+context:
+  max_history_messages: 40      # 基础历史截断：保留的最近消息数
+  max_observation_chars: 6000   # 历史中单条观测的最大字符数
+  repo_map_max_files: 150       # 系统提示词中仓库地图的最大文件数
+
+tools:
+  command_timeout_seconds: 180  # run_command 默认超时
+  search_max_results: 50        # search_code 默认最大结果数
+  ignored_dirs: [".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".mypy_cache", ".pytest_cache"]
+
+# 推理策略（recipe）：baseline 固定预算 / stage_aware 阶段感知预算
+recipe:
+  policy: baseline

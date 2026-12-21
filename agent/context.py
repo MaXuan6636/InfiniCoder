@@ -1,0 +1,47 @@
+"""上下文与提示词构建（成员 A）。"""
+
+from __future__ import annotations
+
+import yaml
+from pathlib import Path
+
+from .llm.tool_parser import format_tool_schemas
+
+DEFAULT_PROMPTS = {
+    "system_prompt": (
+        "You are InfiniCoder, an autonomous coding agent.\n"
+        "# Repository map\n{repo_map}\n# Available tools\n{tool_descriptions}\n# Current task\n{task}\n"
+    ),
+    "user_message_template": "Task:\n{task}",
+    "no_tool_call_observation": "No valid tool call found. Emit exactly one <tool_call>...</tool_call> block.",
+    "unknown_tool_observation": 'Error: unknown tool "{name}". Available tools: {available}',
+    "finish_observation": "Task finished: {summary}",
+}
+
+
+def load_prompts(path: str | Path | None) -> dict:
+    prompts = dict(DEFAULT_PROMPTS)
+    if path and Path(path).is_file():
+        with open(path, "r", encoding="utf-8") as fh:
+            loaded = yaml.safe_load(fh) or {}
+        prompts.update({k: v for k, v in loaded.items() if isinstance(v, str)})
+    return prompts
+
+
+def build_system_prompt(prompts: dict, repo_map: str, tool_schemas: list[dict], task: str) -> str:
+    return prompts["system_prompt"].format(
+        repo_map=repo_map,
+        tool_descriptions=format_tool_schemas(tool_schemas),
+        task=task,
+    )
+
+
+def truncate_text(text: str, max_chars: int, keep_tail: bool = False) -> str:
+    """按字符数截断文本；keep_tail=True 时保留尾部（错误输出通常尾部最关键）。"""
+    if max_chars <= 0 or len(text) <= max_chars:
+        return text
+    marker = "\n...[truncated]...\n"
+    budget = max(0, max_chars - len(marker))
+    if keep_tail:
+        return marker + text[-budget:] if budget else marker
+    return text[:budget] + marker

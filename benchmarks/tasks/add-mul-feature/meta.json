@@ -1,0 +1,7 @@
+{
+  "id": "add-mul-feature",
+  "type": "feature",
+  "language": "python",
+  "difficulty": "easy",
+  "acceptance": "mul(3, 4) == 12 且 add(2, 3) == 5，原有测试通过"
+}

@@ -1,0 +1,62 @@
+# 模型后端配置
+# backend 三选一：
+#   infinilm  —— 本地部署的 InfiniLM 推理服务（正式后端，is_official=true）
+#   cloud     —— OpenAI 兼容云端 API（开发期临时后端，结果须与正式结果分开记录）
+#   mock      —— 按脚本返回的占位后端（仅用于流程测试）
+# 环境变量 AGENT_LLM_BACKEND 优先于这里的 backend。
+model:
+  backend: infinilm
+
+  # ---- InfiniLM 本地推理服务（环境变量：INFINILM_BASE_URL / INFINILM_MODEL / INFINILM_API_KEY） ----
+  infinilm:
+    base_url: ${INFINILM_BASE_URL:-http://127.0.0.1:8000/v1}
+    model: ${INFINILM_MODEL:-default}
+    api_key: ${INFINILM_API_KEY:-}            # 本地服务通常无需鉴权
+    timeout_seconds: 300
+    max_retries: 2
+    chat_completions_path: /chat/completions
+    temperature: 0.0
+    max_tokens: 2048
+
+  # ---- 云端 OpenAI 兼容 API（环境变量：CLOUD_API_BASE_URL / CLOUD_MODEL / CLOUD_API_KEY） ----
+  cloud:
+    base_url: ${CLOUD_API_BASE_URL:-}
+    model: ${CLOUD_MODEL:-}
+    api_key: ${CLOUD_API_KEY:-}
+    timeout_seconds: 120
+    max_retries: 2
+    chat_completions_path: /chat/completions
+    temperature: 0.0
+    max_tokens: 2048
+    max_tokens_field: max_tokens        # 少数兼容接口使用 max_completion_tokens
+    supports_temperature: true          # 某些推理模型不接受 temperature，可设为 false
+    extra_body: {}                      # 额外请求体字段（如 {"reasoning_effort": "low"}）
+
+# 通用覆盖（可选，环境变量 LLM_TIMEOUT_SECONDS / LLM_MAX_RETRIES 优先）
+llm:
+  timeout_seconds: null
+  max_retries: null
+
+# Agent-Aware Recipe：阶段感知推理预算（policy=stage_aware 时生效）
+stages:
+  explore:
+    max_tokens: 512
+    temperature: 0.0
+  plan:
+    max_tokens: 2048
+    temperature: 0.0
+  implement:
+    max_tokens: 2048
+    temperature: 0.0
+  test:
+    max_tokens: 1024
+    temperature: 0.0
+  diagnose:
+    max_tokens: 1536
+    temperature: 0.0
+  review:
+    max_tokens: 1024
+    temperature: 0.0
+  finalize:
+    max_tokens: 512
+    temperature: 0.0
