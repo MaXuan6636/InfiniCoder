@@ -1,6 +1,6 @@
 # 部署说明
 
-> 当前 InfiniLM 启动脚本为参考模板，尚未在组委会指定硬件与模型环境中验证。实际入口脚本名与参数请以所用 InfiniLM 版本为准。
+> 已在自有 RTX 5090 32GB 开发服务器（Qwen3.8-27B-GPTQ-G128 + InfiniLM 本地修复版）上完成真实部署和端到端验证，记录见 `docs/infinilm_deployment_progress.md`；组委会正式评测硬件与模型环境仍需最终核对。实际入口脚本名与参数请以所用 InfiniLM 版本为准。
 
 ## 1. 运行环境准备
 
@@ -19,11 +19,12 @@ INFINILM_HOME=/path/to/InfiniLM \
 DEVICE=nvidia \
 PORT=8000 \
 TP_SIZE=1 \
-MAX_NEW_TOKENS=4096 \
+MAX_NEW_TOKENS=512 \
+MAX_CACHE_LEN=8192 \
 ./start_model.sh
 ```
 
-可选环境变量：`HOST`（默认 127.0.0.1）、`INFINILM_SERVER_ENTRY`（默认 `python/infinilm/server/inference_server.py`）。
+可选环境变量：`HOST`（默认 127.0.0.1）、`INFINILM_SERVER_ENTRY`（默认 `python/infinilm/server/inference_server.py`）、`MAX_CACHE_LEN`（默认 8192）、`MAX_NEW_TOKENS`（默认 512）、`TEMPERATURE`（默认 0.0）。
 
 Agent 侧通过 `configs/model.yaml` 或环境变量连接服务。**后端分为三类，配置与环境变量相互独立：**
 
@@ -168,7 +169,16 @@ chmod +x run_agent.sh   # 若文件无可执行权限
 
 ## 7. 待办（正式交付前）
 
-- [ ] 确认组委会指定模型、硬件、驱动、InfiniLM 版本及服务接口路径。
-- [ ] 用真实环境替换 `start_model.sh` 入口与参数，并记录验证结果。
-- [ ] 构建并验证 `Dockerfile` 镜像；记录模型权重来源、版本与校验信息。
-- [ ] 将 Mock Client 与正式 InfiniLM 的实验结果分开记录。
+### 已在本轮开发验证中完成
+
+- [x] 已记录当前开发验证环境与接口路径：RTX 5090 32GB、Ubuntu 24.04、CUDA 12.8、PyTorch 2.6.0a0、InfiniLM commit `1510c26127cefce87056cab15386e75e135e4aad`（含本地修复）、模型 `Qwen3.8-27B-GPTQ-G128`（转换为 `Qwen3.8-27B-GPTQ-G128-iinlm`），以及 OpenAI 兼容接口 `/health`、`/v1/models`、`/v1/chat/completions` 与原生工具调用协议。
+- [x] 已按验证环境更新 `start_model.sh` 入口与参数（`--max-cache-len 8192`、`--max-new-tokens 512`、`--temperature 0.0`、`--tool-call-parser qwen3_coder`、`--disable-prefix-caching` 等）；等价启动参数已在真实 InfiniLM + RTX 5090 环境通过端到端 Agent case 验证，验证记录见 `docs/infinilm_deployment_progress.md`。
+- [x] 正式 InfiniLM 与 Mock / 云端结果已通过输出中的 `backend`、`is_official_backend` 字段区分，并在部署进展文档中明确 Mock / 云端结果不得混入正式实验数据。
+- [ ] 模型权重来源与转换步骤已写入部署进展文档，但模型文件校验信息尚未补充完整。
+
+### 仍需完成（正式交付前）
+
+- [ ] 与组委会最终确认指定模型权重版本、评测硬件、驱动与 InfiniLM 版本，并在组委会正式环境中复核。
+- [ ] 在组委会环境中完整回归 `start_model.sh`、`install.sh` 与 `run_agent.sh` 自动化接口。
+- [ ] 构建并验证 `Dockerfile` / 可复现运行环境镜像；补充模型权重来源、版本与文件校验信息（如 SHA256）。
+- [ ] 为 Mock、云端和正式 InfiniLM 实验结果建立独立归档记录，避免不同后端结果混用。

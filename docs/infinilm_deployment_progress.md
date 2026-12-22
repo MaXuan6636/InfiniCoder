@@ -62,6 +62,7 @@
 - **FSDP 导入兼容**：对缺失的 `CPUOffloadPolicy / MixedPrecisionPolicy` 增加 try/except 回退。
 - **venv 使用系统 PyTorch**：通过 `/opt/infinilm-env/lib/python3.12/site-packages/system_dist.pth` 暴露 `/usr/local/lib/python3.12/dist-packages`。
 - **静态缓存混合模型推理**：`StaticScheduler` 分配静态 cache row 时补充 `req.mamba_cache_index = row`，解决 `Request ... has no assigned mamba cache index`。
+- **静态缓存多请求状态修复**：将静态缓存容量设为 2，保留 row 0 为零初始化 recurrent state，请求使用 row 1；同时为混合模型补齐静态 prefill 元数据校验与单物理行 decode 支持。修复前连续请求会复用上一次请求的线性注意力状态，出现复读或乱输出；修复后连续多次请求及 WSL 端到端 case 均正常。
 - **注意力后端**：曾尝试 `--enable-paged-attn`，但当前构建缺少 `FlashAttnVarlenFunc` 实现，paged 路径无法运行；当前使用静态 KV cache 路径。
 - **Qwen3.5 配置解析**：`qwen3_5_for_causal_lm.cpp` 支持从 `text_config` 读取文本配置并校验顶层 `rope_parameters`。
 
@@ -78,18 +79,18 @@ cd /data/InfiniLM
 /opt/infinilm-env/bin/python python/infinilm/server/inference_server.py \
   --device nvidia --model "$MODEL" --host 0.0.0.0 --port 8000 \
   --dtype bfloat16 --tool-call-parser qwen3_coder --disable-prefix-caching \
-  --max-cache-len 4096 --max-new-tokens 512 --temperature 0.0
+  --max-cache-len 8192 --max-new-tokens 512 --temperature 0.0
 ```
 
 说明：
 
 - 使用 `qwen3_coder` 解析器配合 InfiniCoder 的原生工具调用协议。
-- 静态 KV cache 长度 4096；当前 16 个全注意力层的 KV cache 约 256 MiB，加上线性注意力状态后总共约 0.3 GiB，显存占用很小。
+- 静态 KV cache 长度 8192，容量 2 行（row 0 保留为零状态，row 1 为请求工作行）；16 个全注意力层 KV cache 约 1 GiB，加上线性注意力状态后整体仍较小。
 - InfiniLM 当前不支持将 KV cache 放到主机内存，也没有相关 CLI 参数；`--kv-cache-dtype int8` 可用于进一步压缩 KV，但尚未在当前静态注意力路径验证。
 
 ## 6. InfiniCoder 配置
 
-- `/data/InfiniCoder` 通过 git 克隆 `inference` 分支。
+- 说明：初期曾在服务器 `/data/InfiniCoder` 克隆验证，后续已清理服务器仓库的跟踪文件改动；服务器仅保留 InfiniLM 推理服务，开发与 Agent 运行统一在本机 WSL 仓库通过 SSH 隧道进行（见 `docs/deployment.md` 第 6 节）。
 - 配置 `.env`（被 `.gitignore` 忽略，不纳入仓库），主要项：
   - `AGENT_LLM_BACKEND=infinilm`
   - `MODEL_PATH=/data/models/Qwen3.8-27B-GPTQ-G128-iinlm`
@@ -157,4 +158,4 @@ cd /data/InfiniCoder
   - 将 `in_proj_z` 从 bf16 改为 W4 量化（约节省 2.5 GiB）。
   - 验证 `--kv-cache-dtype int8` 在静态注意力路径的可用性。
 - **凭据管理**：服务器登录凭据与 GitHub token 不应写入仓库或脚本；如需长期使用，应轮换并妥善保存。
-- **文档同步**：`docs/deployment.md` 中的“尚未验证”说明可根据正式交付环境更新。
+- **文档同步**：`docs/deployment.md` 已更新验证状态与待办清单，组委会正式环境确定后继续同步。
