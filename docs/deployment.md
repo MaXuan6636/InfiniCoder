@@ -86,7 +86,87 @@ python -m unittest tests.test_infinilm_service.LiveInfiniLMServiceTest -v
 
 客户端对服务端错误的处理：`4xx`（除 `429`）视为确定性请求错误不重试，`429 / 5xx` 按 `max_retries` 指数退避重试；最终失败抛出 `LLMHTTPError`，保留 `status`、`error_type`（如 `invalid_model_output`）与服务端 `message`。
 
-## 6. 待办（正式交付前）
+## 6. 通过 SSH 隧道连接远程 InfiniLM 服务（团队开发）
+
+远程推理服务部署在 GPU 服务器上，仅开放 SSH 端口 `32222`，不直接暴露公网 `8000`。每位开发者在自己本机 / WSL 中建立 SSH 本地端口转发，然后通过本机 HTTP 地址访问远程 InfiniLM：
+
+### 6.1 建立 SSH 隧道
+
+在 WSL / Linux / macOS 终端执行（将 `<服务器密码>` 替换为管理员单独私发的服务器密码，不要提交真实密码）：
+
+```bash
+sshpass -p '<服务器密码>' ssh -N \
+  -o ServerAliveInterval=30 \
+  -p 32222 \
+  -L 127.0.0.1:8000:127.0.0.1:8000 \
+  root+vm-CtNTK1O9tZ3WdLgz@39.145.28.59
+```
+
+若本机未安装 `sshpass`（WSL 可执行 `sudo apt-get install sshpass`），也可以省略 `sshpass`，按提示交互输入密码：
+
+```bash
+ssh -N \
+  -o ServerAliveInterval=30 \
+  -p 32222 \
+  -L 127.0.0.1:8000:127.0.0.1:8000 \
+  root+vm-CtNTK1O9tZ3WdLgz@39.145.28.59
+```
+
+说明：
+
+- 首次连接按提示输入服务器密码；建议后续配置 SSH 公钥登录。
+- 该命令会占用当前终端，保持运行即可；按 `Ctrl+C` 关闭隧道。
+- 若本机 `8000` 已被本地服务占用，可改为 `-L 127.0.0.1:18000:127.0.0.1:8000`，并相应修改 `.env` 中的 `INFINILM_BASE_URL`。
+- 团队多人可以各自建立隧道，共同访问同一台推理服务器；当前静态缓存下请求会排队串行处理。
+
+### 6.2 配置项目环境变量
+
+在与本仓库同级的 `.env` 中写入（`.env` 已被 git 忽略）：
+
+```dotenv
+AGENT_LLM_BACKEND=infinilm
+INFINILM_BASE_URL=http://127.0.0.1:8000/v1
+INFINILM_MODEL=Qwen3.8-27B-GPTQ-G128-iinlm
+PYTHON_BIN=python3
+```
+
+### 6.3 验证连通性
+
+```bash
+curl -sS http://127.0.0.1:8000/health
+# 期望：{"status":"healthy"}
+
+curl -sS http://127.0.0.1:8000/v1/models
+# 期望返回模型 Qwen3.8-27B-GPTQ-G128-iinlm
+```
+
+发起一次 HTTP 对话请求：
+
+```bash
+curl -sS http://127.0.0.1:8000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "Qwen3.8-27B-GPTQ-G128-iinlm",
+    "messages": [{"role": "user", "content": "请只输出两个字母：OK"}],
+    "max_tokens": 32,
+    "temperature": 0.0,
+    "chat_template_kwargs": {"enable_thinking": false}
+  }'
+```
+
+### 6.4 运行 Agent
+
+```bash
+chmod +x run_agent.sh   # 若文件无可执行权限
+./run_agent.sh \
+  --repo-path <repo> \
+  --task-file <task.md> \
+  --output-dir <output>
+```
+
+若 `run_agent.sh` 因文件权限无法直接执行，也可以使用 `bash run_agent.sh ...`。
+
+## 7. 待办（正式交付前）
 
 - [ ] 确认组委会指定模型、硬件、驱动、InfiniLM 版本及服务接口路径。
 - [ ] 用真实环境替换 `start_model.sh` 入口与参数，并记录验证结果。
