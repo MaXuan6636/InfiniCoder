@@ -35,6 +35,8 @@ Agent 侧通过 `configs/model.yaml` 或环境变量连接服务。**后端分�
 
 选择后端：`AGENT_LLM_BACKEND` 环境变量 > `configs/model.yaml` 中 `model.backend` > 默认 `infinilm`。
 
+InfiniLM 后端默认启用原生工具调用（`model.infinilm.native_tool_calls: true`）：请求顶层携带 `tools` 与 `tool_choice: "auto"`，历史中保留带 `id` 的 `assistant.tool_calls`，并以 `role: "tool"` + `tool_call_id` + `name` 回填执行结果。若需回退到 `<tool_call>` 文本协议，将其设为 `false` 即可。
+
 | 通用环境变量 | 说明 | 默认值 |
 | --- | --- | --- |
 | `LLM_TIMEOUT_SECONDS` | 单次请求超时（留空用各后端配置） | infinilm 300 / cloud 120 |

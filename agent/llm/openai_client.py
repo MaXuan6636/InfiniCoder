@@ -175,6 +175,8 @@ class OpenAICompatibleClient(LLMClient):
         for raw_call in message.get("tool_calls") or []:
             normalized = normalize_tool_call(raw_call)
             if normalized:
+                if isinstance(raw_call, dict) and raw_call.get("id"):
+                    normalized["id"] = raw_call["id"]  # 原生工具调用回填需要原始 id
                 tool_calls.append(normalized)
         if not tool_calls:
             tool_calls = [{"name": c.name, "arguments": c.arguments} for c in parse_tool_calls(content)]

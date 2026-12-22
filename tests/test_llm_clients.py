@@ -45,6 +45,13 @@ class LLMClientSelectionTest(unittest.TestCase):
         self.assertEqual(client.model, "qwen")
         self.assertEqual(client.api_key, "")
         self.assertEqual(client.timeout_seconds, 300.0)
+        self.assertTrue(client.native_tool_calls)
+
+    def test_build_infinilm_client_can_disable_native_tool_calls(self):
+        self.model_cfg["model"]["infinilm"]["native_tool_calls"] = False
+        client = build_llm_client(self.model_cfg)
+        self.assertIsInstance(client, InfiniLMClient)
+        self.assertFalse(client.native_tool_calls)
 
     def test_build_cloud_client(self):
         os.environ.update({"AGENT_LLM_BACKEND": "cloud", "CLOUD_API_BASE_URL": "https://api.example.com/v1",

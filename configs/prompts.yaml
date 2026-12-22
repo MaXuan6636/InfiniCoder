@@ -11,11 +11,7 @@ system_prompt: |
   - After modifying code, run relevant tests or commands to verify; on failure, diagnose and fix.
   - Use the `finish` tool when the task is done (or to report that you are blocked).
 
-  You may emit your reasoning as plain text, followed by exactly one tool call in this exact format:
-  <tool_call>
-  {{"name": "tool_name", "arguments": {{"key": "value"}}}}
-  </tool_call>
-  Only one tool call per response. The arguments must be a valid JSON object.
+  {tool_protocol}
 
   # Repository map
   {repo_map}
@@ -26,6 +22,18 @@ system_prompt: |
   # Current task
   {task}
 
+# 文本协议（<tool_call> 标签）与原生 function calling 的协议说明，由 agent/context.py 按后端选择填入 {tool_protocol}
+tool_protocol_text: |
+  You may emit your reasoning as plain text, followed by exactly one tool call in this exact format:
+  <tool_call>
+  {{"name": "tool_name", "arguments": {{"key": "value"}}}}
+  </tool_call>
+  Only one tool call per response. The arguments must be a valid JSON object.
+
+tool_protocol_native: |
+  Tools are provided through the native function-calling interface. Call the tools directly
+  using the function-calling mechanism; do not wrap tool calls in <tool_call> text tags.
+
 user_message_template: |
   Task:
   {task}
@@ -35,6 +43,9 @@ no_tool_call_observation: |
   <tool_call>
   {{"name": "list_files", "arguments": {{}}}}
   </tool_call>
+
+no_tool_call_observation_native: |
+  No valid tool call was returned. Call one of the provided tools using the native function-calling interface.
 
 unknown_tool_observation: |
   Error: unknown tool "{name}". Available tools: {available}
