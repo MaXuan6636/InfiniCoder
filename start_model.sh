@@ -41,4 +41,7 @@ exec "$INFINILM_PYTHON" "$INFINILM_SERVER_ENTRY" \
     --host "$HOST" \
     --port "$PORT" \
     --tp "$TP_SIZE" \
-    --max-new-tokens "$MAX_NEW_TOKENS"
+    --max-new-tokens "$MAX_NEW_TOKENS" \
+    --dtype bfloat16 \
+    --tool-call-parser qwen3_coder \
+    --disable-prefix-caching

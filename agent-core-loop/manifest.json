@@ -1,0 +1,296 @@
+{
+  "manifest_version": "2.4",
+  "date": "2026-12-21",
+  "scope": "Agent main-chain prototype (mid-term plan section 3.1 / member A P0). NOT the full Agent, NOT the InfiniLM deployment.",
+  "team_decisions": {
+    "unified_entrypoint": "teammate A's run_agent.sh is the single entrypoint for the shared repo; our run_agent.sh is NOT adopted. Our chain keeps its own as a standalone/dev harness only.",
+    "merge_target": "teammate's GitHub repo, branch agent-core-loop",
+    "merge_strategy": "add compatible modules alongside teammate's code; do NOT overwrite teammate's files; no push by assistant, user applies the patch",
+    "current_priority": "finish my own part first; record the above decisions now",
+    "real_case_status": "framework ready and mock-verified; real-model run pending joint debug"
+  },
+  "plan_alignment": {
+    "document": "E:/2026启元秋季人工智能/中期执行计划.md (also teammate repo docs/plan/中期执行计划.md)",
+    "owner_p0": [
+      "lightweight replaceable framework",
+      "model-tool-feedback loop",
+      "directory browse / code search / file read / edit / create / shell / finish",
+      "test failure feedback + self repair",
+      "unified entry / timeout / max rounds / exception handling / logging",
+      "runnable prototype + one demonstration"
+    ],
+    "owner_p1_delivered": [
+      "model response validation (native tool_calls + text protocol parsing)",
+      "repeated-action detection is in teammate's repo; our chain has repair-round cap and stderr feedback"
+    ],
+    "status": "MVP passed; not claiming full Agent completion"
+  },
+  "teammate_compatibility": {
+    "repo": "https://github.com/MaXuan6636/InfiniCoder (read-only; local mirror E:/2026启元秋季人工智能/InfiniCoder-main)",
+    "files_read": [
+      "README.md",
+      "run_agent.sh",
+      "agent/{main,config,controller}.py",
+      "agent/llm/{base,infinilm_client,openai_client,mock_client,tool_parser}.py",
+      "agent/tools/{base,editor}.py",
+      "agent/tools/__init__.py",
+      "configs/{agent,model,prompts}.yaml",
+      ".env.example",
+      "tests/{test_pipeline,test_tool_parser}.py",
+      "benchmarks/tasks/add-mul-feature/*",
+      "docs/architecture.md",
+      "docs/deployment.md"
+    ],
+    "confirmed_contracts": {
+      "LLMClient.generate": "generate(messages, **options) -> LLMResponse(content, tool_calls[{name,arguments}], finish_reason, usage, latency_ms, raw)",
+      "ToolExecutor.execute": "execute(name, arguments) -> ToolResult(ok, output, error, duration_ms, metadata)",
+      "run_agent": "run_agent(repo_path, task_file, output_dir, **kwargs) -> RunResult with .exit_code and .to_dict()",
+      "tool_text_protocol": "<tool_call>{\"name\": \"read_file\", \"arguments\": {\"path\": \"a.py\"}}</tool_call> (also fenced/raw JSON)",
+      "tool_names": [
+        "list_files",
+        "search_code",
+        "get_symbol",
+        "read_file",
+        "write_file",
+        "apply_patch",
+        "delete_file",
+        "run_command",
+        "git_diff",
+        "checkpoint",
+        "rollback",
+        "finish"
+      ],
+      "env_names": [
+        "INFINILM_BASE_URL",
+        "INFINILM_MODEL",
+        "INFINILM_API_KEY",
+        "AGENT_LLM_BACKEND",
+        "LLM_TIMEOUT_SECONDS",
+        "LLM_MAX_RETRIES",
+        "CLOUD_API_BASE_URL",
+        "CLOUD_MODEL",
+        "CLOUD_API_KEY"
+      ],
+      "output_artifacts": [
+        "agent.log",
+        "trajectory.jsonl",
+        "metrics.json",
+        "result.json",
+        "test_report.json",
+        "final.patch"
+      ],
+      "exit_codes": {
+        "success": 0,
+        "partial": 0,
+        "blocked": 3,
+        "budget_exhausted": 1,
+        "max_steps_exhausted": 1,
+        "error": 4
+      },
+      "official_backend": "InfiniLMClient.is_official=True; Cloud/Mock=False — results must be separated"
+    },
+    "gaps_before_adaptation": [
+      "our client exposed chat() only; no generate()/LLMResponse shape",
+      "our client sent native tools only; could not parse <tool_call> text protocol (teammate's default)",
+      "our tool names were repo_scan/patch/runner; could not run teammate mock scripts",
+      "our env names were AGENT_* only; teammate .env/model.yaml values were ignored",
+      "our output was only agent.log + final_answer.txt; missing the other five artifacts",
+      "our run_agent CLI rejected teammate's --config/--model-config/--prompts-config/--mock/--mock-script flags"
+    ],
+    "adaptation_delivered": [
+      "agent/compat.py: LLMResponse (identical field set), ToolResult, RunResult, parse_text_tool_calls, normalize_tool_call, format_tool_schemas, compat status/exit map",
+      "agent/llm_client.py: generate() implemented; native tool_calls + text protocol fallback; env aliases; max_tokens_field/supports_temperature/extra_body; retries",
+      "agent/tools/infinicoder_compat.py: list_files/read_file/search_code/apply_patch/write_file/delete_file/run_command/git_diff/finish",
+      "agent/artifacts.py: writes all six InfiniCoder artifacts",
+      "agent/mock_script_client.py: consumes teammate's --mock-script JSON format",
+      "run_agent.sh: accepts teammate CLI flags and .env; health probe normalized for /v1",
+      "result.json carries compat.status / compat.exit_code using teammate's vocabulary"
+    ],
+    "verification": {
+      "interface_shapes": "our LLMResponse dataclass field set exactly equals teammate's (6 fields)",
+      "teammate_client_against_our_mock": "InfiniLMClient(base_url=http://127.0.0.1:8000/v1) generated a response; finish_reason=tool_calls, tool_calls=['repo_scan'], usage present",
+      "their_mock_script_through_our_chain": "7-step script using their tool names + <tool_call> text protocol ran to finish; exit 0; 1 failed then 1 passed test run; compat.status=success",
+      "text_protocol_parser": "3/3 cases (tagged / fenced / raw JSON) parsed correctly",
+      "no_teammate_files_modified": true
+    }
+  },
+  "infinilm_source_review": {
+    "repo": "https://github.com/InfiniTensor/InfiniLM",
+    "commit": "1510c26127cefce87056cab15386e75e135e4aad",
+    "commit_date_utc": "2026-12-21T06:30:38Z",
+    "files_read": [
+      "python/infinilm/server/inference_server.py",
+      "python/infinilm/server/agent_protocol.py",
+      "python/infinilm/server/tool_parsers/__init__.py"
+    ],
+    "confirmed_contract": {
+      "endpoints": [
+        "GET /health",
+        "GET /v1/models",
+        "GET /models",
+        "POST /v1/chat/completions",
+        "POST /chat/completions"
+      ],
+      "tools_request": "top-level tools:[{type:function,function:{name,description,parameters}}]; tool_choice auto|none|required; strict=true rejected; only local $ref allowed",
+      "thinking_switch": "chat_template_kwargs.enable_thinking passed to template; enable_thinking=False accepted",
+      "tool_calls_response": "choices[0].message.tool_calls[] = {id:'call_<hex>', type:'function', function:{name, arguments:<JSON string>}}; finish_reason='tool_calls'",
+      "tool_result_backfill": "role:'tool' + tool_call_id + content; server enforces pending id and matching name; missing/mismatch -> 400",
+      "tool_execution": "server NEVER executes tools; the loop is client-side",
+      "error_codes": {
+        "400": "invalid_request_error",
+        "502": "invalid_model_output",
+        "504": "timeout_error",
+        "503": "unhealthy"
+      },
+      "parser": "qwen3_coder parses tool markup server-side; client only needs standard OpenAI JSON",
+      "adaptation_conclusion": "switching mock -> real InfiniLM is an env-only change (AGENT_BASE_URL/INFINILM_BASE_URL + AGENT_MODEL/INFINILM_MODEL)"
+    }
+  },
+  "implementation": {
+    "entrypoint": "run_agent.sh",
+    "entrypoint_contract": "--repo-path/--task-file/--output-dir mandatory; accepts teammate flags; probes /health unless --mock; exec passes exit code through",
+    "files": [
+      "run_agent.sh",
+      "deploy/agent.env",
+      "agent/{main,config,llm_client,planner,logger,compat,artifacts,mock_script_client}.py",
+      "agent/tools/{repo_scan,patch,runner,infinicoder_compat}.py",
+      "agent/prompts/system.md",
+      "mock_infinilm/server.py",
+      "demo_repo/*",
+      "fixtures/infinicoder_script.json"
+    ],
+    "exit_codes": {
+      "0": "passed/completed",
+      "1": "argument/environment error",
+      "2": "service unavailable",
+      "3": "iteration/repair limit",
+      "4": "tool/patch protocol exception"
+    },
+    "log_events": [
+      "task_loaded",
+      "iteration",
+      "llm_call",
+      "tool_exec",
+      "patch_apply",
+      "final"
+    ],
+    "token_accounting": "every llm_call logs prompt/completion/total tokens and latency; final logs accumulated total (8881 in final run, equals sum of calls)",
+    "rollback": "only files touched by the current diff are snapshotted and restored on failure; earlier iterations are never undone"
+  },
+  "verification": {
+    "method": "local deterministic mock reproducing the source-confirmed InfiniLM HTTP contract; no GPU / no API key",
+    "native_protocol_happy_path": {
+      "exit_code": 0,
+      "llm_turns": 6,
+      "repair_rounds": 1,
+      "total_tokens": 8881,
+      "sequence": "repo_scan -> patch#1 -> runner FAIL -> stderr fed back -> patch#2 -> runner PASS -> final answer",
+      "compat_status": "success",
+      "test_result": "python -m unittest test_solution -v: Ran 2 tests, OK"
+    },
+    "exit_code_matrix": {
+      "0": "verified",
+      "1": "verified",
+      "2": "verified",
+      "3": "verified",
+      "4": "verified"
+    },
+    "artifacts": [
+      "agent.log",
+      "trajectory.jsonl",
+      "metrics.json",
+      "result.json",
+      "test_report.json",
+      "final.patch",
+      "final_answer.txt",
+      "patches/*",
+      "snapshots/*"
+    ],
+    "bugs_found_and_fixed": [
+      "relative --output-dir made git apply fail -> absolute patch path",
+      "normalized tool_calls lost server-issued id -> strict backfill 400 -> id preserved",
+      "assistant message lost tool_calls -> server saw orphan tool result -> tool_calls restored",
+      "mock read runner result as patch result because tool observation lacked a JSON line -> __result_json line added",
+      "compat status table missed finish-tool 'success' status -> added"
+    ]
+  },
+  "joint_debug": {
+    "with_teammate_C_infinilm": {
+      "steps": [
+        "start InfiniLM with --dtype bfloat16 --tool-call-parser qwen3_coder --disable-prefix-caching",
+        "confirm GET /health and GET /v1/models served id",
+        "source deploy/agent.env; set INFINILM_BASE_URL=http://<4090>:8000/v1 and INFINILM_MODEL=<served id>",
+        "run ./run_agent.sh unchanged against demo_repo/task.md",
+        "compare agent.log: native tool_calls, finish_reason=tool_calls, role:tool backfill, token counts"
+      ],
+      "known_risks": [
+        "Qwen3.8-27B is a VLM; visual tower binds whenever vision_config exists, so VRAM may exceed mock assumptions",
+        "W4 Marlin requires NVIDIA; error 'W4 Marlin requires NVIDIA' means wrong platform",
+        "malformed tool markup -> 502; truncated generation degrades to content rather than tool call"
+      ]
+    },
+    "with_teammate_A_repo": {
+      "ready": "our chain accepts their CLI flags, env names, LLMResponse/ToolResult/RunResult shapes, tool names, mock-script format and artifact set",
+      "next_step": "pick ONE shared entrypoint: either their run_agent.sh -> their controller, or ours; both now produce the same artifacts so the report generator can consume either",
+      "not_done": "no merge into their repo (read-only constraint); no claim that their unit tests all pass here (PyYAML not installed locally; only llm subpackage was imported and exercised)"
+    }
+  },
+  "real_case": {
+    "id": "textkit-truncate-feature",
+    "type": "feature_development",
+    "location": "cases/textkit-truncate-feature/",
+    "structure": "aligned with teammate benchmarks/tasks/add-mul-feature (meta.json, task.md, test.sh, repo/)",
+    "task": "add truncate(text, limit) with 4 behaviors + unit tests, keep slugify/word_count compatible",
+    "runner": "run_case.sh (fresh timestamped dir per run, no deletion; golden case untouched)",
+    "mock_scripts": {
+      "mock_script.json": "native tool_calls dict, for our chain",
+      "mock_script_teammate.json": "<tool_call> text, for teammate MockClient"
+    },
+    "verified": {
+      "framework_with_mock": "agent_exit=0, acceptance_exit=0, 6 tests OK, real truncate() added to working copy",
+      "teammate_parser": "all 6 steps of mock_script_teammate.json parse via teammate's real parse_tool_calls",
+      "independent_acceptance": "test.sh checks new feature + compatibility, independent of agent self-report"
+    },
+    "not_yet_verified": "real model autonomously emitting tool calls (no API key / local model in env); needs joint debug or cloud key",
+    "windows_note": "teammate run_agent.sh computes /e/... PYTHONPATH via pwd, which Windows Python cannot read; our run_agent.sh fixed with pwd -W; teammate needs same fix"
+  },
+  "real_qwen_local": {
+    "backend": "local Qwen2.5-1.5B-Instruct on CPU via D:/minconda/Minconda/envs/vision (torch 2.15+cpu, transformers 5.15.1)",
+    "model_path": "local_qwen/models/qwen2.5-1.5b-instruct (2.9GB, from ModelScope)",
+    "server": "local_qwen/server.py (OpenAI-compatible /health /v1/models /v1/chat/completions, tolerant tool-call parser)",
+    "env": "local_qwen/env.local-qwen.sh (AGENT_LLM_BACKEND=cloud => non-official)",
+    "results": [
+      {
+        "run": "run_20261222_043714",
+        "agent_exit": 0,
+        "acceptance_exit": 1,
+        "case_passed": false,
+        "what_happened": "model called repo_scan with '../' (path escape) then gave up with text; agent self-reported success but acceptance failed"
+      },
+      {
+        "run": "run_20261222_043821",
+        "agent_exit": 3,
+        "acceptance_exit": 1,
+        "case_passed": false,
+        "what_happened": "model emitted repo_scan/patch/runner autonomously across 8 turns, but generated malformed unified diffs and misread the task (edited word_count/slugify instead of adding truncate); hit iteration cap"
+      }
+    ],
+    "honest_conclusion": "REAL model autonomously emits tool calls (proven: 6/6 tool steps, native tool_calls recovered from noisy output). But 1.5B CPU model CANNOT complete this feature task: malformed diffs + task misunderstanding. This is genuine model-capability data, not a harness bug.",
+    "not_claimed": "Do NOT claim the case passed with a real model. mock passed; real 1.5B failed; official InfiniLM+27B not tested.",
+    "next": "needs bigger model (7B+) or official Qwen3.8-27B on InfiniLM/4090 to get a real passing case"
+  },
+  "local_7b_attempt": {
+    "requested": "user asked to switch 1.5B -> 7B and clean the old model",
+    "cleaned": [
+      "qwen2.5-1.5b-instruct (2.9GB) removed as requested"
+    ],
+    "downloaded": [
+      "qwen2.5-7b-instruct (15GB) - float32/float16 both SEGFAULT on load (RAM 15.7GB total, 5.3GB free)",
+      "qwen2.5-7b-gptq-int4 (5.3GB) - optimum/auto-gptq incompatible with transformers 5.15 (no_init_weights removed) -> NameError QuantizeConfig",
+      "qwen2.5-7b-gguf-q4km (4.4GB) - llama-cpp-python wheel build FAILED (no C++ toolchain)"
+    ],
+    "honest_conclusion": "7B CANNOT run on this machine: ~16GB RAM is insufficient for fp16 7B (~7.5GB needs >5.3GB free), and quantized CPU runtimes are unavailable/broken. 1.5B was the largest runnable model, but it failed the feature task.",
+    "disk_state": "~25GB of unusable 7B model files remain on D (15G + 5.3G + 4.4G), 18GB free",
+    "decision_needed": "user to choose: (a) keep files for a machine with more RAM, (b) delete them, (c) use cloud API with a key, (d) wait for official InfiniLM+27B on 4090"
+  }
+}

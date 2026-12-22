@@ -1,0 +1,9 @@
+{
+  "id": "textkit-truncate-feature",
+  "type": "feature",
+  "language": "python",
+  "difficulty": "easy",
+  "acceptance": "truncate(text, limit) 四条行为正确；slugify/word_count 保持不变；原测试与新测试全部通过",
+  "functions_to_add": ["truncate"],
+  "note": "真实案例：功能开发（非仅修 bug），需新增函数并补测试，兼容原有接口"
+}
