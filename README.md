@@ -4,7 +4,7 @@
 
 > 当前状态：**中期 MVP 框架**。核心链路（模型调用 → 工具执行 → 结果反馈 → 测试修复 → 结果输出）已打通；已通过 Mock Client 与云端 OpenAI 兼容 API（开发期临时代理）完成端到端验证；InfiniLM 客户端与部署脚本为初步实现，尚未在组委会硬件环境验证。
 
-参考文档：`docs/赛题一：仓库级自主功能开发智能体.md`（赛题要求）、`docs/plan/中期执行计划.md`（分工与交付）、`docs/architecture.md`（架构说明）、`docs/deployment.md`（部署说明）。
+参考文档：`docs/赛题一：仓库级自主功能开发智能体.md`（赛题要求）、`docs/plan/中期执行计划.md`（分工与交付）、`docs/architecture.md`（架构说明）、`docs/deployment.md`（部署说明）、`docs/research.md`（技术调研）、`docs/tech_selection.md`（技术选型对比）。
 
 ## 快速开始
 
