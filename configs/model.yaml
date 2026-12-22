@@ -19,6 +19,10 @@ model:
     max_tokens: 2048
     # 原生工具调用：请求顶层携带 tools，按 InfiniLM 协议回填 assistant tool_calls 与 role:"tool"
     native_tool_calls: true
+    # Qwen3.5 架构模板的思考模式开关；关闭后原生工具调用更稳定
+    extra_body:
+      chat_template_kwargs:
+        enable_thinking: false
 
   # ---- 云端 OpenAI 兼容 API（环境变量：CLOUD_API_BASE_URL / CLOUD_MODEL / CLOUD_API_KEY） ----
   cloud:
