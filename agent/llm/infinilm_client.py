@@ -8,9 +8,9 @@
 
 from __future__ import annotations
 
-from .openai_client import LLMRequestError, OpenAICompatibleClient
+from .openai_client import LLMHTTPError, LLMRequestError, OpenAICompatibleClient
 
-__all__ = ["InfiniLMClient", "LLMRequestError"]
+__all__ = ["InfiniLMClient", "LLMRequestError", "LLMHTTPError"]
 
 
 class InfiniLMClient(OpenAICompatibleClient):

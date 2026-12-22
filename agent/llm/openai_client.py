@@ -17,11 +17,44 @@ from .base import LLMClient, LLMResponse
 from .tool_parser import normalize_tool_call, parse_tool_calls
 
 # 仅这些参数会透传给 /chat/completions（recipe 私有字段如 stage 不会发送）
-_PASSTHROUGH_OPTIONS = ("max_tokens", "temperature", "top_p", "stop", "seed")
+# tools / tool_choice / chat_template_kwargs 按 InfiniLM 协议放在请求顶层（不塞进 chat_template_kwargs）。
+_PASSTHROUGH_OPTIONS = (
+    "max_tokens", "temperature", "top_p", "stop", "seed",
+    "tools", "tool_choice", "chat_template_kwargs",
+)
 
 
 class LLMRequestError(RuntimeError):
     pass
+
+
+class LLMHTTPError(LLMRequestError):
+    """服务端返回的非 2xx 响应，保留状态码与 InfiniLM 错误类型（error.type）。"""
+
+    def __init__(self, status: int, error_type: str, message: str, body: str = ""):
+        self.status = status
+        self.error_type = error_type
+        self.message = message
+        self.body = body
+        text = f"HTTP {status} {error_type}: {message}".strip()
+        super().__init__(text)
+
+
+def _parse_error_body(raw: str) -> tuple[str, str]:
+    """解析 InfiniLM / OpenAI 风格错误体：{"error": {"message": ..., "type": ...}}。"""
+    text = (raw or "").strip()
+    try:
+        data = json.loads(text)
+    except (ValueError, TypeError):
+        return "http_error", text[:500]
+    error = data.get("error") if isinstance(data, dict) else data
+    if isinstance(error, dict):
+        message = str(error.get("message") or error.get("detail") or "")
+        error_type = str(error.get("type") or error.get("code") or "http_error")
+        return error_type, message or json.dumps(error, ensure_ascii=False)[:500]
+    if isinstance(error, str):
+        return "http_error", error
+    return "http_error", text[:500]
 
 
 class OpenAICompatibleClient(LLMClient):
@@ -80,9 +113,28 @@ class OpenAICompatibleClient(LLMClient):
         url = self.base_url + self.chat_completions_path
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         request = urllib.request.Request(url, data=body, headers=self._headers(), method="POST")
-        with urllib.request.urlopen(request, timeout=self.timeout_seconds) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as exc:
+            raw = ""
+            try:
+                raw = exc.read().decode("utf-8", errors="replace")
+            except Exception:  # noqa: BLE001 - 错误体读取失败时保留状态码即可
+                pass
+            error_type, message = _parse_error_body(raw)
+            raise LLMHTTPError(exc.code, error_type, message, raw) from exc
         return json.loads(raw)
+
+    @staticmethod
+    def _is_retryable(exc: Exception) -> bool:
+        """4xx（除 429）为确定性客户端错误，不重试；5xx / 429 / 网络与解析错误可重试。"""
+        if isinstance(exc, LLMHTTPError):
+            return exc.status == 429 or exc.status >= 500
+        return isinstance(
+            exc,
+            (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError, LLMRequestError),
+        )
 
     def generate(self, messages: list[dict], **options: Any) -> LLMResponse:
         payload = self._payload(messages, options)
@@ -95,10 +147,17 @@ class OpenAICompatibleClient(LLMClient):
             except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, json.JSONDecodeError, OSError,
                     LLMRequestError) as exc:
                 last_error = exc
-                if isinstance(exc, urllib.error.HTTPError) and 400 <= exc.code < 500 and exc.code != 429:
-                    break  # 客户端错误（鉴权/参数/模型名）重试无意义
+                if not self._is_retryable(exc):
+                    break
                 if attempt < self.max_retries:
                     time.sleep(min(2 ** attempt, 8))
+        if isinstance(last_error, LLMHTTPError):
+            raise LLMHTTPError(
+                last_error.status,
+                last_error.error_type,
+                f"failed after {self.max_retries + 1} attempts: {last_error.message}",
+                last_error.body,
+            ) from last_error
         raise LLMRequestError(
             f"{type(self).__name__} request failed after {self.max_retries + 1} attempts: {last_error}"
         )

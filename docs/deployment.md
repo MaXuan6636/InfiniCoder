@@ -63,7 +63,28 @@ Agent 侧通过 `configs/model.yaml` 或环境变量连接服务。**后端分�
 
 见根目录 `README.md`「运行输出」一节。
 
-## 5. 待办（正式交付前）
+## 5. 推理服务契约测试
+
+`tests/test_infinilm_service.py` 会在本地随机端口启动 `devtools/mock_infinilm_server.py`，按 InfiniLM 协议笔记校验客户端与服务端的契约：
+
+```bash
+python -m unittest tests.test_infinilm_service -v
+```
+
+覆盖内容：`/health`、`/v1/models`、原生 `tool_calls` 与 `tool_call_id` 回填、`400 invalid_request_error`（缺少/错配回填）、`502 invalid_model_output`、`504 timeout_error`。
+
+启动真实 InfiniLM 服务后，可用同一测试中的 live 用例做连通性检查：
+
+```bash
+INFINILM_LIVE_TEST=1 \
+INFINILM_BASE_URL=http://127.0.0.1:8000/v1 \
+INFINILM_MODEL=<model-id> \
+python -m unittest tests.test_infinilm_service.LiveInfiniLMServiceTest -v
+```
+
+客户端对服务端错误的处理：`4xx`（除 `429`）视为确定性请求错误不重试，`429 / 5xx` 按 `max_retries` 指数退避重试；最终失败抛出 `LLMHTTPError`，保留 `status`、`error_type`（如 `invalid_model_output`）与服务端 `message`。
+
+## 6. 待办（正式交付前）
 
 - [ ] 确认组委会指定模型、硬件、驱动、InfiniLM 版本及服务接口路径。
 - [ ] 用真实环境替换 `start_model.sh` 入口与参数，并记录验证结果。

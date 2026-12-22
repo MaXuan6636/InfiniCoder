@@ -1,3 +1,4 @@
+import json
 import os
 import unittest
 from unittest import mock
@@ -79,6 +80,49 @@ class LLMClientSelectionTest(unittest.TestCase):
         self.assertNotIn("stage", payload)
         self.assertEqual(payload["reasoning_effort"], "low")
         self.assertEqual(client._headers()["Authorization"], "Bearer k")
+
+    def test_infinilm_payload_places_tools_at_top_level(self):
+        client = InfiniLMClient(
+            base_url="http://127.0.0.1:8000/v1", model="m",
+            default_options={"temperature": 0.0, "max_tokens": 2048},
+        )
+        tools = [{"type": "function", "function": {"name": "finish", "description": "done", "parameters": {}}}]
+        payload = client._payload(
+            [{"role": "user", "content": "hi"}],
+            {
+                "stage": "explore",
+                "max_tokens": 128,
+                "temperature": 0.0,
+                "tools": tools,
+                "tool_choice": "auto",
+                "chat_template_kwargs": {"enable_thinking": False},
+            },
+        )
+        self.assertEqual(payload["tools"], tools)
+        self.assertEqual(payload["tool_choice"], "auto")
+        self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
+        self.assertNotIn("stage", payload)
+        self.assertEqual(payload["max_tokens"], 128)
+        self.assertEqual(payload["model"], "m")
+
+    def test_http_error_body_parsing(self):
+        from agent.llm import LLMHTTPError
+        from agent.llm.openai_client import _parse_error_body
+
+        error_type, message = _parse_error_body(json.dumps({
+            "error": {"message": "Request deadline exceeded", "type": "timeout_error"}
+        }))
+        self.assertEqual((error_type, message), ("timeout_error", "Request deadline exceeded"))
+        error_type, message = _parse_error_body('{"error": "Not found"}')
+        self.assertEqual((error_type, message), ("http_error", "Not found"))
+        error_type, message = _parse_error_body("plain failure")
+        self.assertEqual(error_type, "http_error")
+        self.assertIn("plain failure", message)
+
+        err = LLMHTTPError(502, "invalid_model_output", "bad syntax")
+        self.assertIsInstance(err, RuntimeError)
+        self.assertEqual(err.status, 502)
+        self.assertIn("invalid_model_output", str(err))
 
     def test_parse_native_and_text_tool_calls(self):
         client = InfiniLMClient()
