@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import time
 from collections import Counter
 from dataclasses import dataclass, field
@@ -89,6 +90,7 @@ class AgentController:
         self.max_tool_calls_per_step = int(agent_cfg.get("max_tool_calls_per_step", 4))
 
         self.test_report = TestReport()
+        self.native_tool_calls = bool(getattr(self.llm, "native_tool_calls", False))
         self.state = AgentState.INIT
         self.tool_counts: Counter = Counter()
         self.llm_calls = 0
@@ -107,6 +109,35 @@ class AgentController:
 
     def _write_json(self, name: str, data: dict) -> None:
         (self.output_dir / name).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # ---------- 原生工具调用协议 ----------
+    def _build_native_tool_schemas(self) -> list[dict]:
+        """将工具定义转换为 OpenAI / InfiniLM function calling 的 tools 列表。"""
+        tools: list[dict] = []
+        for schema in self.executor.schemas():
+            parameters = schema.get("parameters")
+            if not isinstance(parameters, dict) or parameters.get("type") != "object":
+                parameters = {"type": "object", "properties": {}}
+            tools.append({
+                "type": "function",
+                "function": {
+                    "name": schema["name"],
+                    "description": schema.get("description", ""),
+                    "parameters": parameters,
+                },
+            })
+        return tools
+
+    @staticmethod
+    def _raw_assistant_tool_call(call: dict) -> dict:
+        arguments = call.get("arguments", {})
+        if not isinstance(arguments, str):
+            arguments = json.dumps(arguments, ensure_ascii=False)
+        return {
+            "id": call["id"],
+            "type": "function",
+            "function": {"name": str(call.get("name", "")), "arguments": arguments},
+        }
 
     # ---------- 主循环 ----------
     def run(self, task_text: str) -> RunResult:
@@ -159,6 +190,7 @@ class AgentController:
                 "edit_operations": self.edit_log,
                 "failed_command_fingerprints": dict(self.failure_fingerprints),
                 "repeated_action_count": sum(1 for v in self.repeated_actions.values() if v > 1),
+                "memory": getattr(self.memory, "stats_dict", lambda: {})(),
                 "recipe_policy": self.policy.name,
                 "model_backend": type(self.llm).__name__,
                 "backend_name": getattr(self.llm, "backend_name", "unknown"),
@@ -196,10 +228,14 @@ class AgentController:
             max_files=int(ctx_cfg.get("repo_map_max_files", 150)),
             ignored_dirs=set(ctx_cfg.get("ignored_dirs") or self.executor.ctx.config.get("ignored_dirs") or []) or None,
         )
-        system_prompt = build_system_prompt(self.prompts, repo_map, self.executor.schemas(), task_text)
+        system_prompt = build_system_prompt(
+            self.prompts, repo_map, self.executor.schemas(), task_text,
+            native_tools=self.native_tool_calls,
+        )
         self.memory.reset(system_prompt, task_text)
         self.state = AgentState.EXPLORE
         self.logger.info("AGENT START repo=%s output=%s", self.repo_path, self.output_dir)
+        self.logger.info("TOOL PROTOCOL: %s", "native function calling" if self.native_tool_calls else "text <tool_call>")
         backend_name = getattr(self.llm, "backend_name", type(self.llm).__name__)
         is_official = bool(getattr(self.llm, "is_official", False))
         if is_official:
@@ -221,12 +257,19 @@ class AgentController:
                 self.logger.warning("Budget exhausted before step %s: %s", self.budget.steps_used + 1, reason)
                 return reason, reason
 
+            # 同步任务记忆中的当前执行阶段，供结构化摘要与指标输出使用
+            if hasattr(self.memory, "task_state"):
+                self.memory.task_state.stage = self.state.value
+
             options = self.policy.build_options(
                 stage=self.state.value,
                 remaining_tokens=self.budget.remaining_tokens,
                 failure_count=self.failure_count,
                 remaining_time=self.budget.remaining_seconds,
             )
+            if self.native_tool_calls:
+                options["tools"] = self._build_native_tool_schemas()
+                options["tool_choice"] = "auto"
             messages = self.memory.build_messages()
             try:
                 response = self.llm.generate(messages, **options)
@@ -246,6 +289,12 @@ class AgentController:
             tool_calls = list(response.tool_calls)
             if not tool_calls:
                 tool_calls = [{"name": c.name, "arguments": c.arguments} for c in parse_tool_calls(response.content)]
+            # 原生协议回填要求每个 assistant tool_call 都有匹配 id 与对应的 role:"tool" 结果
+            use_native = (
+                self.native_tool_calls
+                and bool(tool_calls)
+                and all(isinstance(c.get("id"), str) and c.get("id") for c in tool_calls)
+            )
 
             self.logger.info(
                 "STEP %s | state=%s | llm_calls=%s | tokens=%s | latency=%.1fms | tool_calls=%s",
@@ -271,7 +320,8 @@ class AgentController:
 
             if not tool_calls:
                 self.memory.add_assistant(response.content)
-                observation = self.prompts["no_tool_call_observation"]
+                obs_key = "no_tool_call_observation_native" if self.native_tool_calls else "no_tool_call_observation"
+                observation = self.prompts.get(obs_key) or self.prompts["no_tool_call_observation"]
                 self.memory.add_observation(observation)
                 self.logger.warning("No tool call in model response; asked model to retry.")
                 self._trajectory({"type": "observation", "step": self.budget.steps_used, "content": observation})
@@ -280,11 +330,27 @@ class AgentController:
                     break
                 continue
 
-            self.memory.add_assistant(response.content or json.dumps(tool_calls, ensure_ascii=False))
-            for call in tool_calls[: self.max_tool_calls_per_step]:
-                self._handle_tool_call(call)
-                if ctx.finished:
-                    break
+            if use_native:
+                self.memory.add_assistant_tool_calls(
+                    response.content,
+                    [self._raw_assistant_tool_call(call) for call in tool_calls],
+                )
+                for index, call in enumerate(tool_calls):
+                    if index >= self.max_tool_calls_per_step or ctx.finished:
+                        observation = self.prompts.get(
+                            "skipped_tool_call_observation",
+                            "Tool call skipped: maximum tool calls per step reached or task already finished.",
+                        )
+                    else:
+                        observation = self._handle_tool_call(call)
+                    self.memory.add_tool_result(str(call["id"]), str(call.get("name", "")), observation)
+            else:
+                self.memory.add_assistant(response.content or json.dumps(tool_calls, ensure_ascii=False))
+                for call in tool_calls[: self.max_tool_calls_per_step]:
+                    observation = self._handle_tool_call(call)
+                    self.memory.add_observation(observation)
+                    if ctx.finished:
+                        break
 
             self.memory.compress()
             if ctx.finished:
@@ -293,7 +359,8 @@ class AgentController:
         status = ctx.finish_status or "success"
         return status, "finish_tool"
 
-    def _handle_tool_call(self, call: dict) -> None:
+    def _handle_tool_call(self, call: dict) -> str:
+        """执行单个工具调用并返回反馈给模型的观测文本（由调用方写入记忆）。"""
         name = str(call.get("name", ""))
         arguments = call.get("arguments", {})
         if isinstance(arguments, str):
@@ -311,11 +378,10 @@ class AgentController:
             result_error = self.prompts["unknown_tool_observation"].format(
                 name=name, available=", ".join(self.executor.tool_names)
             )
-            self.memory.add_observation(result_error)
             self.logger.warning("Unknown tool requested: %s", name)
             self._trajectory({"type": "tool", "step": self.budget.steps_used, "name": name, "arguments": arguments,
                               "ok": False, "error": "unknown tool"})
-            return
+            return result_error
 
         result = self.executor.execute(name, arguments)
         self.tool_counts[name] += 1
@@ -325,6 +391,8 @@ class AgentController:
         if name in EDIT_TOOLS and result.ok:
             self.edit_log.append({"step": self.budget.steps_used, "action": _EDIT_ACTIONS[name], **result.metadata})
             self.logger.info("CODE CHANGE: %s %s", _EDIT_ACTIONS[name], result.metadata.get("path", arguments.get("path", "?")))
+            if hasattr(self.memory, "record_edit"):
+                self.memory.record_edit(str(result.metadata.get("path", arguments.get("path", ""))), _EDIT_ACTIONS[name])
         if name == "run_command":
             meta = result.metadata
             self.test_report.record(
@@ -341,6 +409,8 @@ class AgentController:
                 fingerprint = analyze_failure((meta.get("stdout", "") or "") + "\n" + (meta.get("stderr", "") or "") or result.error)
                 if fingerprint.fingerprint:
                     self.failure_fingerprints[fingerprint.fingerprint] += 1
+                    if hasattr(self.memory, "record_failure"):
+                        self.memory.record_failure(fingerprint.fingerprint, fingerprint.error_lines)
                 self.logger.info("TEST/COMMAND FAILED (failure_count=%d, fingerprint=%s): %s",
                                  self.failure_count, fingerprint.fingerprint, " | ".join(fingerprint.error_lines[:3])[:300])
                 self._trajectory({"type": "failure", "step": self.budget.steps_used,
@@ -362,7 +432,7 @@ class AgentController:
                 "state": self.state.value,
             }
         )
-        self.memory.add_observation(observation)
+        return observation
 
 
 def build_controller(
@@ -391,10 +461,21 @@ def build_controller(
     )
     ctx = ToolContext(repo_path=Path(repo_path).resolve(), output_dir=Path(output_dir).resolve(), config=tools_section)
     executor = build_default_executor(ctx)
-    memory = ExecutionMemory(
+    _mem_kwargs = dict(
         max_history_messages=int(context_section.get("max_history_messages", 40)),
         max_observation_chars=int(context_section.get("max_observation_chars", 6000)),
     )
+    mode = str(os.environ.get("AGENT_MEMORY_MODE") or context_section.get("memory_mode", "hierarchical")).lower()
+    if mode == "hierarchical":
+        from .memory.hierarchical_memory import HierarchicalMemory
+        memory = HierarchicalMemory(
+            **_mem_kwargs,
+            summary_max_chars=int(context_section.get("summary_max_chars", 1200)),
+            summary_top_k=int(context_section.get("summary_top_k", 5)),
+            max_context_chars=int(context_section.get("max_context_chars", 48000)),
+        )
+    else:
+        memory = ExecutionMemory(**_mem_kwargs)
     llm = build_llm_client(model_cfg, backend_override=backend_override, mock_script=mock_script)
     policy = build_policy(agent_cfg, model_cfg)
     return AgentController(

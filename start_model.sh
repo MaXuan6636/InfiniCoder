@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # InfiniLM 模型服务启动脚本（成员 C 维护）
 # 通过环境变量配置：MODEL_PATH（必需）、INFINILM_HOME（必需）、DEVICE、PORT、TP_SIZE、MAX_NEW_TOKENS
-# 注意：入口文件名与参数以组委会环境中的 InfiniLM 版本为准，当前为参考模板，尚未在正式环境验证。
+# 启动参数已按 RTX 5090 32GB 开发服务器验证；入口文件名与参数仍以组委会最终环境中的 InfiniLM 版本为准。
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,7 +19,9 @@ DEVICE="${DEVICE:-nvidia}"
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8000}"
 TP_SIZE="${TP_SIZE:-1}"
-MAX_NEW_TOKENS="${MAX_NEW_TOKENS:-4096}"
+MAX_NEW_TOKENS="${MAX_NEW_TOKENS:-512}"
+MAX_CACHE_LEN="${MAX_CACHE_LEN:-8192}"
+TEMPERATURE="${TEMPERATURE:-0.0}"
 INFINILM_SERVER_ENTRY="${INFINILM_SERVER_ENTRY:-python/infinilm/server/inference_server.py}"
 INFINILM_PYTHON="${INFINILM_PYTHON:-python}"
 
@@ -34,7 +36,7 @@ if [[ ! -e "$INFINILM_HOME/$INFINILM_SERVER_ENTRY" ]]; then
 fi
 
 cd "$INFINILM_HOME"
-echo "[start_model] device=$DEVICE host=$HOST port=$PORT tp=$TP_SIZE max_new_tokens=$MAX_NEW_TOKENS"
+echo "[start_model] device=$DEVICE host=$HOST port=$PORT tp=$TP_SIZE max_new_tokens=$MAX_NEW_TOKENS max_cache_len=$MAX_CACHE_LEN temperature=$TEMPERATURE"
 exec "$INFINILM_PYTHON" "$INFINILM_SERVER_ENTRY" \
     --device "$DEVICE" \
     --model "$MODEL_PATH" \
@@ -42,6 +44,8 @@ exec "$INFINILM_PYTHON" "$INFINILM_SERVER_ENTRY" \
     --port "$PORT" \
     --tp "$TP_SIZE" \
     --max-new-tokens "$MAX_NEW_TOKENS" \
+    --max-cache-len "$MAX_CACHE_LEN" \
+    --temperature "$TEMPERATURE" \
     --dtype bfloat16 \
     --tool-call-parser qwen3_coder \
     --disable-prefix-caching

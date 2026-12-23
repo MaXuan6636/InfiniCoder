@@ -80,6 +80,84 @@ TOOLS: list[dict] = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_files",
+            "description": "List file paths under a repository directory (no file contents). Use to discover the repo layout.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "Directory relative to repo root; '.' for all."}
+                },
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_file",
+            "description": "Read a file's text, optionally a line range. Use to inspect exact text before apply_patch.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "File path relative to repo root."},
+                    "start_line": {"type": "integer", "description": "Optional 1-based first line."},
+                    "end_line": {"type": "integer", "description": "Optional 1-based last line."},
+                },
+                "required": ["path"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_code",
+            "description": "Regex search across repository files; returns path:line:content hits.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "pattern": {"type": "string", "description": "Python regular expression."},
+                    "max_results": {"type": "integer", "description": "Maximum number of hits (default 50)."},
+                },
+                "required": ["pattern"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "delete_file",
+            "description": "Delete a file inside the repository. Use with care; paths are confined to the repo root.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "File path relative to repo root."}
+                },
+                "required": ["path"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "finish",
+            "description": "Signal task completion with a summary and status. Call this when the task is done and tests pass.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "summary": {"type": "string", "description": "Short summary of what was done."},
+                    "status": {"type": "string", "description": "success / partial / blocked (default success)."},
+                },
+                "required": ["summary"],
+                "additionalProperties": False,
+            },
+        },
+    },
 ]
 
 

@@ -10,10 +10,20 @@ from .llm.tool_parser import format_tool_schemas
 DEFAULT_PROMPTS = {
     "system_prompt": (
         "You are InfiniCoder, an autonomous coding agent.\n"
+        "{tool_protocol}\n"
         "# Repository map\n{repo_map}\n# Available tools\n{tool_descriptions}\n# Current task\n{task}\n"
+    ),
+    "tool_protocol_text": (
+        "Emit exactly one tool call per response using "
+        '<tool_call>{"name": "...", "arguments": {...}}</tool_call>.'
+    ),
+    "tool_protocol_native": (
+        "Use the native function-calling interface to call the provided tools. "
+        "Do not wrap tool calls in <tool_call> text tags."
     ),
     "user_message_template": "Task:\n{task}",
     "no_tool_call_observation": "No valid tool call found. Emit exactly one <tool_call>...</tool_call> block.",
+    "no_tool_call_observation_native": "No valid tool call found. Call one of the provided tools using the function-calling interface.",
     "unknown_tool_observation": 'Error: unknown tool "{name}". Available tools: {available}',
     "finish_observation": "Task finished: {summary}",
 }
@@ -28,11 +38,20 @@ def load_prompts(path: str | Path | None) -> dict:
     return prompts
 
 
-def build_system_prompt(prompts: dict, repo_map: str, tool_schemas: list[dict], task: str) -> str:
+def build_system_prompt(
+    prompts: dict,
+    repo_map: str,
+    tool_schemas: list[dict],
+    task: str,
+    *,
+    native_tools: bool = False,
+) -> str:
+    protocol_key = "tool_protocol_native" if native_tools else "tool_protocol_text"
     return prompts["system_prompt"].format(
         repo_map=repo_map,
         tool_descriptions=format_tool_schemas(tool_schemas),
         task=task,
+        tool_protocol=prompts.get(protocol_key) or DEFAULT_PROMPTS[protocol_key],
     )
 
 

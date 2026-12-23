@@ -6,6 +6,14 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Windows Git Bash 下将路径转为原生格式并使用 ';' 分隔 PYTHONPATH，保证统一入口可复现
+if command -v cygpath >/dev/null 2>&1; then
+    ROOT_DIR_PY="$(cygpath -w "$ROOT_DIR")"
+    PATH_SEP=";"
+else
+    ROOT_DIR_PY="$ROOT_DIR"
+    PATH_SEP=":"
+fi
 if [[ -f "$ROOT_DIR/.env" ]]; then
     set -a
     # shellcheck disable=SC1090
@@ -33,7 +41,7 @@ else
     fi
 fi
 
-export PYTHONPATH="$ROOT_DIR${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$ROOT_DIR_PY${PYTHONPATH:+${PATH_SEP}${PYTHONPATH}}"
 exec "$PYTHON_BIN" -m agent.main \
     --config "$ROOT_DIR/configs/agent.yaml" \
     --model-config "$ROOT_DIR/configs/model.yaml" \

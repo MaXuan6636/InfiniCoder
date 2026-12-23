@@ -10,6 +10,11 @@ context:
   max_history_messages: 40      # 基础历史截断：保留的最近消息数
   max_observation_chars: 6000   # 历史中单条观测的最大字符数
   repo_map_max_files: 150       # 系统提示词中仓库地图的最大文件数
+  # 记忆管理实现：hierarchical（分层记忆+相关性摘要压缩，默认）/ sliding（MVP 滑动窗口）
+  memory_mode: hierarchical
+  summary_max_chars: 1200       # 分层记忆压缩摘要最大字符数
+  summary_top_k: 5              # 压缩时按相关性保留的片段数
+  max_context_chars: 48000      # 动态压缩触发阈值（估算上下文字符数；0 表示仅按消息数触发）
 
 tools:
   command_timeout_seconds: 180  # run_command 默认超时

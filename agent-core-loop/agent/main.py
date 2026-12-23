@@ -32,6 +32,7 @@ from .compat import LLMResponse, RunResult, compat_view, to_openai_call
 from .config import Config
 from .llm_client import LLMClient, ProtocolError, ServiceUnavailable, health_check
 from .logger import JsonlLogger
+from .memory import from_env as memory_from_env
 from .mock_script_client import ScriptedClient
 from .planner import TOOLS, initial_messages
 from .tools import patch as patch_tool
@@ -139,6 +140,14 @@ def run(args: argparse.Namespace, logger: JsonlLogger) -> int:
         os.makedirs(os.path.join(args.output_dir, "snapshots"), exist_ok=True)
 
         messages = initial_messages(task_text, args.repo_path)
+        # Optional replaceable memory layer: records task/trajectory and can
+        # safely truncate history at user-turn boundaries. By default
+        # max_history_messages=0 so behaviour is identical to before.
+        memory = memory_from_env()
+        memory.reset(messages[0]["content"], task_text)
+        for msg in messages[1:]:
+            memory.messages.append(msg)
+        messages = memory.messages  # manager owns the list from here on
         logger.log("task_loaded", repo_path=args.repo_path,
                    task_file=args.task_file, task_chars=len(task_text))
 
@@ -302,6 +311,12 @@ def run(args: argparse.Namespace, logger: JsonlLogger) -> int:
                 })
                 artifacts.record({"type": "failure", "step": iteration,
                                   "output_tail": stderr_tail[:2000]})
+
+            # Optional safe history compression (opt-in via env). It never
+            # splits assistant.tool_calls from their role:"tool" results.
+            removed = memory.compress()
+            if removed:
+                logger.log("memory_compress", iteration=iteration, removed_messages=removed)
         else:
             status, reason, exit_code = "iteration_limit", "LLM turn cap reached", EXIT_ITER_LIMIT
 

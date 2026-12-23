@@ -2,7 +2,7 @@
 
 仓库级自主功能开发智能体（赛题一）。基于 InfiniLM 推理服务，对给定代码仓库与自然语言任务自主完成仓库理解、代码修改、测试验证与迭代修复，并将最终修改保留在原仓库中。
 
-> 当前状态：**中期 MVP 框架**。核心链路（模型调用 → 工具执行 → 结果反馈 → 测试修复 → 结果输出）已打通；已通过 Mock Client 与云端 OpenAI 兼容 API（开发期临时代理）完成端到端验证；InfiniLM 客户端与部署脚本为初步实现，尚未在组委会硬件环境验证。
+> 当前状态：**中期 MVP 框架**。核心链路（模型调用 → 工具执行 → 结果反馈 → 测试修复 → 结果输出）已打通；已通过 Mock Client、云端 OpenAI 兼容 API（开发期临时后端）以及真实 InfiniLM 服务完成端到端验证（真实 InfiniLM 已在 RTX 5090 32GB 开发服务器上部署并通过 Agent case，详见 `docs/infinilm_deployment_progress.md`）；组委会指定硬件环境仍待最终确认。
 
 参考文档：`docs/赛题一：仓库级自主功能开发智能体.md`（赛题要求）、`docs/plan/中期执行计划.md`（分工与交付）、`docs/architecture.md`（架构说明）、`docs/deployment.md`（部署说明）。
 
@@ -55,7 +55,7 @@ cp .env.example .env
 │   ├── tools/            # 工具执行（成员 B）：文件、搜索、编辑、Shell、Git、finish
 │   ├── retrieval/        # 代码检索（成员 B）：仓库地图、关键词搜索、AST 符号、依赖图
 │   ├── testing/          # 测试闭环（成员 B）：测试发现、执行、错误分析、回归对比
-│   └── memory/           # 记忆管理（成员 A）：任务记忆、执行轨迹、基础截断
+│   └── memory/           # 记忆管理（成员 A）：分层记忆、相关性筛选、摘要压缩、动态上下文预算
 ├── benchmarks/           # 自建评测任务集
 ├── examples/             # 演示任务
 ├── tests/                # 单元测试与端到端冒烟测试
