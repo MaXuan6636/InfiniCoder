@@ -1,4 +1,8 @@
-# Agent Core Loop（成员 A 原型）
+# Agent Core Loop（成员 A 历史原型）
+
+> **定位说明（2026-12-23）**：本目录是成员 A 前期的独立隔离原型，用于 Qwen2.5-7B 真案例与环境联调验证，**已不再作为主线开发**。
+> 当前主线为仓库根目录的 `agent/` + `run_agent.sh` + `configs/`（基于队友 C 的推理基线，集成成员 A 的分层记忆与动态压缩），统一入口为根目录 `run_agent.sh`。
+> 本目录仅保留案例与验证记录：`docs/infinilm_deployment_progress.md` 引用了 `agent-core-loop/cases/textkit-truncate-feature`；请勿使用本目录下的 `agent/` 或 `run_agent.sh` 作为项目主线入口。
 
 轻量、可替换的 Coding Agent 主链路：读任务 → 检索仓库 → LLM 工具调用 → 执行回填 → 修改代码 → 跑测试 → 失败带 stderr 迭代 → 写日志/产物 → 退出。
 
