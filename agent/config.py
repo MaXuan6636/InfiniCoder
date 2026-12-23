@@ -67,6 +67,7 @@ DEFAULT_MODEL_CONFIG = {
             "max_tokens_field": "max_tokens",
             "supports_temperature": True,
             "extra_body": {},
+            "native_tool_calls": True,
         },
         "cloud": {
             "base_url": "",
@@ -174,7 +175,11 @@ def build_llm_client(
         base_url = os.environ.get("INFINILM_BASE_URL") or section.get("base_url") or "http://127.0.0.1:8000/v1"
         model_name = os.environ.get("INFINILM_MODEL") or section.get("model") or "default"
         api_key = os.environ.get("INFINILM_API_KEY", section.get("api_key", ""))
-        return InfiniLMClient(base_url=base_url, model=model_name, api_key=api_key, **_common("infinilm"))
+        return InfiniLMClient(
+            base_url=base_url, model=model_name, api_key=api_key,
+            native_tool_calls=bool(section.get("native_tool_calls", True)),
+            **_common("infinilm"),
+        )
 
     if backend in _CLOUD_ALIASES:
         section = {**defaults["cloud"], **(model_section.get("cloud") or {})}
