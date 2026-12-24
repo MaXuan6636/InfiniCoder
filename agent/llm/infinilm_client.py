@@ -8,9 +8,9 @@
 
 from __future__ import annotations
 
-from .openai_client import LLMRequestError, OpenAICompatibleClient
+from .openai_client import LLMHTTPError, LLMRequestError, OpenAICompatibleClient
 
-__all__ = ["InfiniLMClient", "LLMRequestError"]
+__all__ = ["InfiniLMClient", "LLMRequestError", "LLMHTTPError"]
 
 
 class InfiniLMClient(OpenAICompatibleClient):
@@ -29,7 +29,10 @@ class InfiniLMClient(OpenAICompatibleClient):
         max_tokens_field: str = "max_tokens",
         supports_temperature: bool = True,
         extra_body: dict | None = None,
+        native_tool_calls: bool = True,
     ):
+        # 原生工具调用：请求顶层携带 tools，并把 assistant tool_calls 与 role:"tool" 回填进历史。
+        self.native_tool_calls = bool(native_tool_calls)
         super().__init__(
             base_url=base_url,
             model=model,

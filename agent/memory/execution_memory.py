@@ -30,6 +30,22 @@ class ExecutionMemory(MemoryManager):
         content = truncate_text(content, self.max_observation_chars, keep_tail=True)
         self.messages.append({"role": "user", "content": f"[observation]\n{content}"})
 
+    def add_assistant_tool_calls(self, content: str | None, tool_calls: list[dict]) -> None:
+        self.messages.append({
+            "role": "assistant",
+            "content": content if content else None,
+            "tool_calls": tool_calls,
+        })
+
+    def add_tool_result(self, tool_call_id: str, name: str, content: str) -> None:
+        content = truncate_text(content, self.max_observation_chars, keep_tail=True)
+        self.messages.append({
+            "role": "tool",
+            "tool_call_id": tool_call_id,
+            "name": name,
+            "content": content,
+        })
+
     def build_messages(self) -> list[dict]:
         return [{"role": "system", "content": self.system_prompt}] + self.messages
 
@@ -40,6 +56,10 @@ class ExecutionMemory(MemoryManager):
             return
         head = self.messages[:1]
         tail = self.messages[-(limit - 2):]
+        # 原生工具调用协议要求 tool 消息紧跟对应的 assistant tool_calls；
+        # 截断边界可能切开一对调用/回填，丢弃开头孤立的 tool 消息。
+        while tail and tail[0].get("role") == "tool":
+            tail = tail[1:]
         dropped = len(self.messages) - len(head) - len(tail)
         placeholder = {"role": "user", "content": f"[memory] {dropped} earlier messages were truncated to save context."}
         self.messages = head + [placeholder] + tail
