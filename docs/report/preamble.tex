@@ -1,0 +1,151 @@
+% ============================================================================
+% InfiniCoder 中期报告 —— Pandoc / XeLaTeX 样式模板
+% 通过 --include-in-header 注入 Pandoc 默认 LaTeX 模板，兼容 WSL + texlive-xetex
+% ============================================================================
+
+\usepackage{indentfirst}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable,skins}
+
+% 禁止在相邻中文标点之间断行（避免行首出现“，”“。”等）
+\xeCJKsetup{AllowBreakBetweenPuncts=false}
+
+% ---------- 配色 ----------
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{accentlight}{HTML}{EAF1F8}
+\definecolor{headingdark}{HTML}{243447}
+\definecolor{muted}{HTML}{5B6B7C}
+\definecolor{rulegray}{HTML}{C9D6E3}
+
+% ---------- 页面与行距 ----------
+\geometry{a4paper,left=2.5cm,right=2.5cm,top=2.6cm,bottom=2.5cm,headheight=16pt,headsep=14pt,footskip=32pt}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.28\baselineskip plus 2pt minus 1pt}
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+
+% ---------- 页眉页脚 ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{muted}\ReportShortTitle}
+\fancyhead[R]{\sffamily\footnotesize\color{muted}\leftmark}
+\fancyfoot[C]{\sffamily\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\sffamily\small\color{muted}\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+% ---------- 标题层级 ----------
+\titleformat{\section}[hang]
+  {\sffamily\bfseries\Large\color{accent}}{}{0em}{}
+  [\vspace{2pt}{\color{rulegray}\titlerule[1.1pt]}]
+\titlespacing*{\section}{0pt}{0.1\baselineskip}{0.75\baselineskip}
+
+\titleformat{\subsection}[hang]
+  {\sffamily\bfseries\large\color{headingdark}}{}{0em}{}
+\titlespacing*{\subsection}{0pt}{0.8\baselineskip}{0.35\baselineskip}
+
+\titleformat{\subsubsection}[hang]
+  {\sffamily\bfseries\normalsize\color{headingdark}}{}{0em}{}
+\titlespacing*{\subsubsection}{0pt}{0.6\baselineskip}{0.25\baselineskip}
+
+% 保留节标题原始大小写（避免 Agent 在页眉中变成 AGENT）
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+
+% ---------- 目录 ----------
+\setcounter{tocdepth}{2}
+\renewcommand{\contentsname}{目录}
+\titlecontents{section}[0pt]
+  {\addvspace{5pt}\sffamily\bfseries\color{headingdark}}
+  {}{}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{subsection}[1.4em]
+  {\addvspace{1pt}\small\color{headingdark}}
+  {}{}{\titlerule*[0.6pc]{.}\contentspage}
+
+% ---------- 图表标题 ----------
+\captionsetup{font={small,bf},labelformat=empty,justification=centering,skip=4pt}
+\captionsetup[table]{position=top,skip=4pt}
+\captionsetup[figure]{position=bottom,skip=8pt}
+
+% ---------- 表格 ----------
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{4pt}
+\newcommand{\pcode}[1]{\texttt{#1}}
+
+% ---------- 列表 ----------
+\setlist[itemize]{leftmargin=2em,itemsep=1pt,topsep=3pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=2em,itemsep=1pt,topsep=3pt,parsep=0pt}
+
+% ---------- 提示框 / 关键词框 ----------
+\newtcolorbox{notebox}{
+  enhanced, breakable,
+  colback=accentlight, colframe=accentlight,
+  boxrule=0pt, arc=1.5pt,
+  left=9pt, right=9pt, top=6pt, bottom=6pt,
+  before skip=8pt, after skip=8pt,
+  borderline west={2pt}{0pt}{accent}
+}
+\newtcolorbox{keywordbox}{
+  enhanced, breakable,
+  colback=accentlight!65, colframe=accentlight,
+  boxrule=0pt, arc=1.5pt,
+  left=9pt, right=9pt, top=6pt, bottom=6pt,
+  before skip=6pt, after skip=8pt,
+  borderline west={2pt}{0pt}{accent}
+}
+\renewenvironment{quote}{\begin{notebox}}{\end{notebox}}
+
+% ---------- 封面 ----------
+\providecommand{\CoverTitle}{}
+\providecommand{\CoverTitleLineOne}{}
+\providecommand{\CoverTitleLineTwo}{}
+\providecommand{\CoverSubtitle}{}
+\providecommand{\CoverDate}{}
+\providecommand{\CoverVersion}{}
+\providecommand{\CoverTeam}{}
+\providecommand{\CoverMembers}{}
+\providecommand{\CoverGithub}{}
+\providecommand{\CoverUnit}{}
+\providecommand{\CoverTag}{}
+\providecommand{\CoverFooter}{}
+\providecommand{\ReportShortTitle}{}
+
+\newcommand{\makecover}{%
+  \begin{titlepage}
+    \thispagestyle{empty}%
+    \centering
+    \vspace*{1.2cm}
+    {\color{accent}\rule{\linewidth}{1.6pt}}\par
+    \vspace{0.35cm}
+    {\sffamily\footnotesize\color{muted}\CoverTag}\par
+    \vspace{2.2cm}
+    {\sffamily\bfseries\fontsize{24}{32}\selectfont\color{accent}\CoverTitleLineOne\par}
+    \ifx\CoverTitleLineTwo\empty\else
+      \vspace{0.15cm}
+      {\sffamily\bfseries\fontsize{24}{32}\selectfont\color{accent}\CoverTitleLineTwo\par}
+    \fi
+    \vspace{0.9cm}
+    {\sffamily\large\color{headingdark}\CoverSubtitle\par}
+    \vspace{0.8cm}
+    {\color{accent}\rule{0.5\linewidth}{0.8pt}}\par
+    \vspace{2.3cm}
+    {\renewcommand{\arraystretch}{1.55}%
+     \begin{tabular}{r@{\hspace{1.1em}}l}
+       {\sffamily\color{muted}队伍名称}       & {\sffamily\CoverTeam} \\
+       {\sffamily\color{muted}成\quad 员}     & {\sffamily\CoverMembers} \\
+       {\sffamily\color{muted}GitHub}         & {\sffamily\small\CoverGithub} \\
+       {\sffamily\color{muted}日\quad 期}     & {\sffamily\CoverDate} \\
+     \end{tabular}}\par
+    \vfill
+  \end{titlepage}
+}

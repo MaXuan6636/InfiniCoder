@@ -10,3 +10,4 @@ output/
 .DS_Store
 .vscode
 .claude/
+docs/report/.build/

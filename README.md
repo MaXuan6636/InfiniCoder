@@ -235,6 +235,68 @@ devtools/infinilm_ctl.sh status|health|start|stop|restart|ensure-healthy|logs [N
 `/v1/models` 可用，再按同一任务在干净副本上分别运行 `baseline` 与 `feedback_v1` 并保留外部
 验收退出码与用量；本地未连通服务时如实记录阻塞。
 
+## 报告 PDF 构建（WSL / Pandoc + XeLaTeX）
+
+中期报告 PDF 由 `docs/中期报告.md` 生成，输出为 `docs/中期报告.pdf`。整个流程在 WSL2
+Ubuntu 24.04 上验证，使用系统 Noto CJK 字体，不依赖 Windows 字体，也不需要安装体积庞大的
+`texlive-full`。
+
+### 1. 环境检测与最小依赖安装
+
+```bash
+# 检测发行版、磁盘、已有工具与中文字体
+cat /etc/os-release
+df -h / /home
+for t in pandoc xelatex dot fc-list pdftoppm pdfinfo; do
+  printf '%-10s: ' "$t"; command -v "$t" || echo MISSING
+done
+fc-list :lang=zh family | sort -u
+
+# 安装最小依赖集合（Ubuntu 24.04 / Debian 系）
+# 若 sudo 需要密码，请在 WSL 终端中执行以下两条命令
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends \
+  pandoc texlive-xetex texlive-lang-chinese \
+  texlive-latex-recommended texlive-latex-extra \
+  texlive-fonts-recommended lmodern poppler-utils \
+  graphviz fonts-noto-cjk
+```
+
+依赖说明：`pandoc` 负责 Markdown→LaTeX；`texlive-xetex` 提供 XeLaTeX；`texlive-lang-chinese`
+提供 `xeCJK` 等中文宏包；`texlive-latex-recommended`/`texlive-latex-extra` 提供
+`titlesec`、`titletoc`、`caption`、`tcolorbox`、`enumitem`、`needspace` 等排版宏包；
+`lmodern` 提供 `lmodern.sty`；`fonts-noto-cjk` 提供思源宋体/黑体（Noto Serif/Sans CJK SC）；
+`poppler-utils` 提供 `pdftoppm`/`pdfinfo`/`pdftotext` 用于逐页渲染检查；`graphviz` 将报告中的
+Mermaid 架构图转换为矢量 PDF。
+
+### 2. 验证编译链路
+
+```bash
+# 检查构建脚本所需命令、Noto CJK 字体与 LaTeX 宏包
+python3 docs/report/build_report.py --check
+
+# 构建包含中文、英文、数学公式、表格与代码块的最小测试文档并渲染 PNG
+bash docs/report/toolchain_smoke_test.sh
+```
+
+### 3. 构建正式报告
+
+```bash
+python3 docs/report/build_report.py           # 生成 docs/中期报告.pdf
+python3 docs/report/build_report.py --strict  # 出现缺字警告时直接失败
+```
+
+构建过程会：解析封面元数据并生成封面；将手工目录替换为自动目录与页码；依据内容估算并
+重写表格列宽，≤8 行的小表尽量保持整页；把 `**表 X-Y　标题**` 转为图表标题；将 Mermaid
+架构图经 Graphviz 渲染为矢量图；执行三遍 XeLaTeX 解析目录与交叉引用；最后报告 Overfull
+box 与缺字警告。中间文件位于 `docs/report/.build/`（已加入 `.gitignore`），其中包含
+`processed.md`、`report.tex`、`report.log` 与 `figures/architecture-1.*`，便于排查。
+
+可调文件：`docs/report/preamble.tex`（版式、配色、页眉页脚、封面）、
+`docs/report/table_filter.lua`（表格字号与内联代码断行）、
+`docs/report/mermaid_layout.json`（架构图分层与打印换行标签）、
+`docs/report/build_report.py`（预处理与构建流程）。
+
 ## 开发与测试
 
 ```bash
