@@ -1,0 +1,13 @@
+# Converted model weights checksum (SHA256)
+# Model: Qwen3.8-27B-GPTQ-G128-iinlm (converted from ModelScope acaiya/Qwen3.8-27B-W4A16-GPTQ-G128)
+# Snapshot date: 2026-12-25; SHA256 computed on the development GPU server model directory.
+# Verify with: sha256sum -c MODEL_SHA256SUMS (run inside the model directory)
+16b6176412125dfc7edb591ab9ee97baf295ee785574d87dde469a14c012d9cf  config.json
+a5cd9732badce41de57e6efce8302930ded1c1188c5f81feb2bd6c24c4a1941f  tokenizer.json
+6fc30221b0ec773811dfa2a04ebf0eec1a7e36a3bb1698888e28b38eabc1126c  tokenizer_config.json
+c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041  chat_template.jinja
+202c9a07994719d2dd43243dd9e00a2b1d0ebc7713ee549d7ff94dfcb587bab5  model-00001-of-00005.safetensors
+b208a5170b65af4d0a7ea686792925f357e3fcc7ec87b1ff40666716f38828d0  model-00002-of-00005.safetensors
+25b87e9330bf4c2821ddd65159fbff2add132924facff75f914e636622f9f54c  model-00003-of-00005.safetensors
+231ac517ec7a79cab20f3a910ce5de8f90119d201133067d5884be04a252ab9c  model-00004-of-00005.safetensors
+471364d5bd899b3a3b51cf5f0a859e315e41213defbfe8508456205bfbe6bac4  model-00005-of-00005.safetensors

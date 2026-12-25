@@ -17,6 +17,8 @@ class LLMResponse:
     usage: dict = field(default_factory=dict)  # prompt_tokens / completion_tokens / total_tokens
     latency_ms: float = 0.0
     raw: Any = None
+    attempts: int = 1  # 底层 HTTP 尝试次数（区分逻辑调用与重试）
+    timings: dict = field(default_factory=dict)  # TTFT / TPOT / ITL / 吞吐等推理性能指标
 
 
 class LLMClient(ABC):

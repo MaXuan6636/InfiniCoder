@@ -1,0 +1,8 @@
+{
+  "id": "shop-order-pipeline",
+  "type": "feature",
+  "language": "python",
+  "difficulty": "medium",
+  "long_horizon": true,
+  "acceptance": "修复折扣与库存原子预扣；实现优惠券、order_total coupon 与 checkout 流程；全部测试与独立验收通过"
+}

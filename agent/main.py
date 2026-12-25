@@ -27,6 +27,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--prompts-config", default=None, help="提示词配置文件路径（默认 configs/prompts.yaml）")
     parser.add_argument("--mock", action="store_true", help="使用 Mock Client（仅开发期验证流程）")
     parser.add_argument("--mock-script", default=None, help="Mock Client 响应脚本 JSON 文件路径")
+    parser.add_argument("--backend", choices=("infinilm", "cloud", "mock"), default=None,
+                        help="覆盖模型后端（优先于 AGENT_LLM_BACKEND 与 model.yaml；用于评测脚本）")
     return parser.parse_args(argv)
 
 
@@ -46,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     mock_script = None
-    backend_override = None
+    backend_override = args.backend
     if args.mock or args.mock_script:
         backend_override = "mock"
         if args.mock_script:

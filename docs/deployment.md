@@ -89,33 +89,25 @@ python -m unittest tests.test_infinilm_service.LiveInfiniLMServiceTest -v
 
 ## 6. 通过 SSH 隧道连接远程 InfiniLM 服务（团队开发）
 
-远程推理服务部署在 GPU 服务器上，仅开放 SSH 端口 `32222`，不直接暴露公网 `8000`。每位开发者在自己本机 / WSL 中建立 SSH 本地端口转发，然后通过本机 HTTP 地址访问远程 InfiniLM：
+远程推理服务部署在 GPU 服务器上，仅开放 SSH 端口，不直接暴露公网 `8000`。每位开发者在自己本机 / WSL 中建立 SSH 本地端口转发，然后通过本机 HTTP 地址访问远程 InfiniLM（服务器地址、SSH 端口与登录账号向管理员单独获取，不要写入仓库）：
 
 ### 6.1 建立 SSH 隧道
 
-在 WSL / Linux / macOS 终端执行（将 `<服务器密码>` 替换为管理员单独私发的服务器密码，不要提交真实密码）：
-
-```bash
-sshpass -p '<服务器密码>' ssh -N \
-  -o ServerAliveInterval=30 \
-  -p 32222 \
-  -L 127.0.0.1:8000:127.0.0.1:8000 \
-  root+vm-CtNTK1O9tZ3WdLgz@39.145.28.59
-```
-
-若本机未安装 `sshpass`（WSL 可执行 `sudo apt-get install sshpass`），也可以省略 `sshpass`，按提示交互输入密码：
+在 WSL / Linux / macOS 终端执行（占位符参数由管理员单独提供，不要提交真实账号与密码）：
 
 ```bash
 ssh -N \
   -o ServerAliveInterval=30 \
-  -p 32222 \
+  -p <SSH_PORT> \
   -L 127.0.0.1:8000:127.0.0.1:8000 \
-  root+vm-CtNTK1O9tZ3WdLgz@39.145.28.59
+  <SSH_USER>@<SERVER_HOST>
 ```
+
+按提示交互输入密码；建议配置 SSH 公钥登录，避免在命令行或脚本中保存密码。
 
 说明：
 
-- 首次连接按提示输入服务器密码；建议后续配置 SSH 公钥登录。
+- 首次连接按提示输入密码；建议后续配置 SSH 公钥登录。
 - 该命令会占用当前终端，保持运行即可；按 `Ctrl+C` 关闭隧道。
 - 若本机 `8000` 已被本地服务占用，可改为 `-L 127.0.0.1:18000:127.0.0.1:8000`，并相应修改 `.env` 中的 `INFINILM_BASE_URL`。
 - 团队多人可以各自建立隧道，共同访问同一台推理服务器；当前静态缓存下请求会排队串行处理。
@@ -174,11 +166,12 @@ chmod +x run_agent.sh   # 若文件无可执行权限
 - [x] 已记录当前开发验证环境与接口路径：RTX 5090 32GB、Ubuntu 24.04、CUDA 12.8、PyTorch 2.6.0a0、InfiniLM commit `1510c26127cefce87056cab15386e75e135e4aad`（含本地修复）、模型 `Qwen3.8-27B-GPTQ-G128`（转换为 `Qwen3.8-27B-GPTQ-G128-iinlm`），以及 OpenAI 兼容接口 `/health`、`/v1/models`、`/v1/chat/completions` 与原生工具调用协议。
 - [x] 已按验证环境更新 `start_model.sh` 入口与参数（`--max-cache-len 8192`、`--max-new-tokens 512`、`--temperature 0.0`、`--tool-call-parser qwen3_coder`、`--disable-prefix-caching` 等）；等价启动参数已在真实 InfiniLM + RTX 5090 环境通过端到端 Agent case 验证，验证记录见 `docs/infinilm_deployment_progress.md`。
 - [x] 正式 InfiniLM 与 Mock / 云端结果已通过输出中的 `backend`、`is_official_backend` 字段区分，并在部署进展文档中明确 Mock / 云端结果不得混入正式实验数据。
-- [ ] 模型权重来源与转换步骤已写入部署进展文档，但模型文件校验信息尚未补充完整。
+- [x] InfiniLM 本地修改、模型转换与离线构建依赖已归档于 `deploy/infinilm/`，完整重部署步骤见 `docs/infinilm_redeploy_guide.md`。
+- [x] 模型权重、配置与 tokenizer 的 SHA256 校验清单已生成并归档于 `deploy/infinilm/MODEL_SHA256SUMS`。
 
 ### 仍需完成（正式交付前）
 
 - [ ] 与组委会最终确认指定模型权重版本、评测硬件、驱动与 InfiniLM 版本，并在组委会正式环境中复核。
 - [ ] 在组委会环境中完整回归 `start_model.sh`、`install.sh` 与 `run_agent.sh` 自动化接口。
-- [ ] 构建并验证 `Dockerfile` / 可复现运行环境镜像；补充模型权重来源、版本与文件校验信息（如 SHA256）。
+- [ ] 构建并验证 `Dockerfile` / 可复现运行环境镜像。
 - [ ] 为 Mock、云端和正式 InfiniLM 实验结果建立独立归档记录，避免不同后端结果混用。

@@ -1,0 +1,497 @@
+{
+  "run_id": "run_20261225T114519Z",
+  "started_at": "20261225T114519Z",
+  "backend": "infinilm",
+  "acceptance_note": "test.sh combines functional and compatibility acceptance; accepted = acceptance_exit 0",
+  "environment_note": "RTX 5090 32GB, Qwen3.8-27B-GPTQ-G128-iinlm, InfiniLM (upstream 1510c26 + deploy/infinilm/overlay), stream=true, SSE + stream_options.include_usage, INFINILM_TOKENIZER_PATH=<Qwen tokenizer>, accessed via local SSH tunnel",
+  "tasks": [
+    {
+      "task_id": "add-mul-feature",
+      "type": "feature",
+      "difficulty": "easy",
+      "long_horizon": false,
+      "agent_exit": 0,
+      "acceptance_exit": 0,
+      "accepted": true,
+      "status": "success",
+      "stop_reason": "finish_tool",
+      "steps": 5,
+      "llm_calls": 5,
+      "prompt_tokens": 11669,
+      "completion_tokens": 474,
+      "total_tokens": 12143,
+      "usage_missing": 0,
+      "http_retries": 0,
+      "agent_seconds": 25.918,
+      "acceptance_seconds": 0.032,
+      "backend_name": "infinilm",
+      "is_official_backend": true,
+      "run_kind": "infinilm_dev",
+      "recipe_policy": "baseline",
+      "inference_metrics": {
+        "ttft_ms": {
+          "count": 5,
+          "mean": 4016.105,
+          "min": 2902.172,
+          "max": 5008.691,
+          "p50": 3863.744,
+          "p95": 4939.735
+        },
+        "tpot_ms": {
+          "count": 5,
+          "mean": 3.218,
+          "min": 0.113,
+          "max": 8.624,
+          "p50": 0.366,
+          "p95": 8.262
+        },
+        "itl_ms_mean": {
+          "count": 2,
+          "mean": 347.903,
+          "min": 216.445,
+          "max": 479.36,
+          "p50": 347.903,
+          "p95": 466.214
+        },
+        "itl_ms_p50": {
+          "count": 2,
+          "mean": 347.903,
+          "min": 216.445,
+          "max": 479.36,
+          "p50": 347.903,
+          "p95": 466.214
+        },
+        "itl_ms_p95": {
+          "count": 2,
+          "mean": 646.354,
+          "min": 396.698,
+          "max": 896.011,
+          "p50": 646.354,
+          "p95": 871.045
+        },
+        "e2e_latency_ms": {
+          "count": 5,
+          "mean": 4310.167,
+          "min": 3350.602,
+          "max": 5024.566,
+          "p50": 4679.717,
+          "p95": 4987.298
+        },
+        "decode_window_ms": {
+          "count": 2,
+          "mean": 695.806,
+          "min": 432.891,
+          "max": 958.72,
+          "p50": 695.805,
+          "p95": 932.429
+        },
+        "decode_tokens_per_s": {
+          "count": 2,
+          "mean": 134.64,
+          "min": 120.123,
+          "max": 149.157,
+          "p50": 134.64,
+          "p95": 147.705
+        },
+        "output_tokens_per_s": {
+          "count": 5,
+          "mean": 21.066,
+          "min": 12.029,
+          "max": 29.763,
+          "p50": 19.659,
+          "p95": 29.423
+        },
+        "prefill_tokens_per_s": {
+          "count": 5,
+          "mean": 592.713,
+          "min": 471.181,
+          "max": 695.496,
+          "p50": 581.701,
+          "p95": 687.885
+        },
+        "stream_chunks": {
+          "count": 5,
+          "mean": 1.8,
+          "min": 1.0,
+          "max": 3.0,
+          "p50": 1.0,
+          "p95": 3.0
+        },
+        "request_latency_ms": {
+          "count": 5,
+          "mean": 4310.167,
+          "min": 3350.602,
+          "max": 5024.566,
+          "p50": 4679.717,
+          "p95": 4987.298
+        },
+        "streamed_calls": 5,
+        "non_streaming_calls": 0,
+        "stream_chunks_total": 9
+      },
+      "memory": {
+        "compressions": 0,
+        "char_based_compressions": 0,
+        "messages_dropped": 0,
+        "summary_chars": 0,
+        "relevance_hits": 0,
+        "observation_truncations": 0,
+        "repeated_explorations": 0,
+        "stage": "test",
+        "edited_files": 2,
+        "known_paths": 0,
+        "known_symbols": 3,
+        "failure_fingerprints": 0,
+        "keywords": 3
+      },
+      "regression": {
+        "baseline": {},
+        "latest": {},
+        "regressions": []
+      },
+      "recipe": {
+        "interventions": 0,
+        "clamp_count": 0,
+        "truncations": 0,
+        "usage_missing": 0,
+        "context_compactions": 0,
+        "prompt_guard_stops": 0,
+        "stop_reason": "finish_tool"
+      }
+    },
+    {
+      "task_id": "shop-coupon-feature",
+      "type": "feature",
+      "difficulty": "medium",
+      "long_horizon": true,
+      "agent_exit": 0,
+      "acceptance_exit": 0,
+      "accepted": true,
+      "status": "success",
+      "stop_reason": "finish_tool",
+      "steps": 6,
+      "llm_calls": 6,
+      "prompt_tokens": 25333,
+      "completion_tokens": 2419,
+      "total_tokens": 27752,
+      "usage_missing": 0,
+      "http_retries": 0,
+      "agent_seconds": 75.281,
+      "acceptance_seconds": 0.037,
+      "backend_name": "infinilm",
+      "is_official_backend": true,
+      "run_kind": "infinilm_dev",
+      "recipe_policy": "baseline",
+      "inference_metrics": {
+        "ttft_ms": {
+          "count": 6,
+          "mean": 11160.117,
+          "min": 3594.796,
+          "max": 25187.486,
+          "p50": 10083.164,
+          "p95": 22264.286
+        },
+        "tpot_ms": {
+          "count": 6,
+          "mean": 4.17,
+          "min": 0.014,
+          "max": 12.629,
+          "p50": 1.851,
+          "p95": 11.631
+        },
+        "itl_ms_mean": {
+          "count": 3,
+          "mean": 503.348,
+          "min": 216.102,
+          "max": 1069.235,
+          "p50": 224.707,
+          "p95": 984.782
+        },
+        "itl_ms_p50": {
+          "count": 3,
+          "mean": 502.361,
+          "min": 213.142,
+          "max": 1069.235,
+          "p50": 224.707,
+          "p95": 984.782
+        },
+        "itl_ms_p95": {
+          "count": 3,
+          "mean": 950.63,
+          "min": 412.372,
+          "max": 2015.974,
+          "p50": 423.545,
+          "p95": 1856.731
+        },
+        "e2e_latency_ms": {
+          "count": 6,
+          "mean": 11823.795,
+          "min": 4908.17,
+          "max": 25203.326,
+          "p50": 10208.342,
+          "p95": 22760.207
+        },
+        "decode_window_ms": {
+          "count": 3,
+          "mean": 1294.832,
+          "min": 449.413,
+          "max": 2138.469,
+          "p50": 1296.613,
+          "p95": 2054.283
+        },
+        "decode_tokens_per_s": {
+          "count": 3,
+          "mean": 167.484,
+          "min": 80.209,
+          "max": 302.085,
+          "p50": 120.157,
+          "p95": 283.892
+        },
+        "output_tokens_per_s": {
+          "count": 6,
+          "mean": 26.194,
+          "min": 6.516,
+          "max": 45.867,
+          "p50": 25.907,
+          "p95": 44.883
+        },
+        "prefill_tokens_per_s": {
+          "count": 6,
+          "mean": 526.724,
+          "min": 182.829,
+          "max": 769.247,
+          "p50": 577.628,
+          "p95": 766.862
+        },
+        "stream_chunks": {
+          "count": 6,
+          "mean": 2.667,
+          "min": 1.0,
+          "max": 7.0,
+          "p50": 2.0,
+          "p95": 6.0
+        },
+        "request_latency_ms": {
+          "count": 6,
+          "mean": 11823.795,
+          "min": 4908.17,
+          "max": 25203.326,
+          "p50": 10208.342,
+          "p95": 22760.207
+        },
+        "streamed_calls": 6,
+        "non_streaming_calls": 0,
+        "stream_chunks_total": 16
+      },
+      "memory": {
+        "compressions": 0,
+        "char_based_compressions": 0,
+        "messages_dropped": 0,
+        "summary_chars": 0,
+        "relevance_hits": 0,
+        "observation_truncations": 0,
+        "repeated_explorations": 0,
+        "stage": "test",
+        "edited_files": 3,
+        "known_paths": 0,
+        "known_symbols": 14,
+        "failure_fingerprints": 0,
+        "keywords": 26
+      },
+      "regression": {
+        "baseline": {},
+        "latest": {},
+        "regressions": []
+      },
+      "recipe": {
+        "interventions": 0,
+        "clamp_count": 0,
+        "truncations": 0,
+        "usage_missing": 0,
+        "context_compactions": 2,
+        "prompt_guard_stops": 0,
+        "stop_reason": "finish_tool"
+      }
+    },
+    {
+      "task_id": "shop-order-pipeline",
+      "type": "feature",
+      "difficulty": "medium",
+      "long_horizon": true,
+      "agent_exit": 0,
+      "acceptance_exit": 0,
+      "accepted": true,
+      "status": "success",
+      "stop_reason": "finish_tool",
+      "steps": 5,
+      "llm_calls": 5,
+      "prompt_tokens": 22518,
+      "completion_tokens": 1778,
+      "total_tokens": 24296,
+      "usage_missing": 0,
+      "http_retries": 0,
+      "agent_seconds": 61.364,
+      "acceptance_seconds": 0.035,
+      "backend_name": "infinilm",
+      "is_official_backend": true,
+      "run_kind": "infinilm_dev",
+      "recipe_policy": "baseline",
+      "inference_metrics": {
+        "ttft_ms": {
+          "count": 5,
+          "mean": 7281.373,
+          "min": 4373.831,
+          "max": 13274.731,
+          "p50": 6241.333,
+          "p95": 12063.75
+        },
+        "tpot_ms": {
+          "count": 5,
+          "mean": 8.494,
+          "min": 0.035,
+          "max": 17.198,
+          "p50": 11.057,
+          "p95": 16.514
+        },
+        "itl_ms_mean": {
+          "count": 3,
+          "mean": 427.193,
+          "min": 210.887,
+          "max": 841.88,
+          "p50": 228.812,
+          "p95": 780.573
+        },
+        "itl_ms_p50": {
+          "count": 3,
+          "mean": 151.482,
+          "min": 17.766,
+          "max": 226.031,
+          "p50": 210.65,
+          "p95": 224.493
+        },
+        "itl_ms_p95": {
+          "count": 3,
+          "mean": 1614.528,
+          "min": 407.081,
+          "max": 3988.48,
+          "p50": 448.023,
+          "p95": 3634.434
+        },
+        "e2e_latency_ms": {
+          "count": 5,
+          "mean": 11368.653,
+          "min": 6076.544,
+          "max": 23094.934,
+          "p50": 7237.495,
+          "p95": 21134.101
+        },
+        "decode_window_ms": {
+          "count": 3,
+          "mean": 6785.066,
+          "min": 1687.095,
+          "max": 16837.609,
+          "p50": 1830.494,
+          "p95": 15336.897
+        },
+        "decode_tokens_per_s": {
+          "count": 3,
+          "mean": 74.229,
+          "min": 58.203,
+          "max": 91.281,
+          "p50": 73.204,
+          "p95": 89.473
+        },
+        "output_tokens_per_s": {
+          "count": 5,
+          "mean": 25.572,
+          "min": 6.218,
+          "max": 42.477,
+          "p50": 25.508,
+          "p95": 40.934
+        },
+        "prefill_tokens_per_s": {
+          "count": 5,
+          "mean": 685.078,
+          "min": 348.256,
+          "max": 843.41,
+          "p50": 751.126,
+          "p95": 831.416
+        },
+        "stream_chunks": {
+          "count": 5,
+          "mean": 8.2,
+          "min": 1.0,
+          "max": 21.0,
+          "p50": 9.0,
+          "p95": 18.6
+        },
+        "request_latency_ms": {
+          "count": 5,
+          "mean": 11368.653,
+          "min": 6076.544,
+          "max": 23094.934,
+          "p50": 7237.495,
+          "p95": 21134.101
+        },
+        "streamed_calls": 5,
+        "non_streaming_calls": 0,
+        "stream_chunks_total": 41
+      },
+      "memory": {
+        "compressions": 0,
+        "char_based_compressions": 0,
+        "messages_dropped": 0,
+        "summary_chars": 0,
+        "relevance_hits": 0,
+        "observation_truncations": 0,
+        "repeated_explorations": 0,
+        "stage": "review",
+        "edited_files": 4,
+        "known_paths": 0,
+        "known_symbols": 21,
+        "failure_fingerprints": 0,
+        "keywords": 32
+      },
+      "regression": {
+        "baseline": {
+          "python -m unittest discover -s . -p \"test_*.py\" 2>&1 | tail -30": true
+        },
+        "latest": {},
+        "regressions": []
+      },
+      "recipe": {
+        "interventions": 0,
+        "clamp_count": 0,
+        "truncations": 0,
+        "usage_missing": 0,
+        "context_compactions": 2,
+        "prompt_guard_stops": 0,
+        "stop_reason": "finish_tool"
+      }
+    }
+  ],
+  "aggregate": {
+    "total_tasks": 3,
+    "accepted_tasks": 3,
+    "acceptance_pass_rate": 1.0,
+    "agent_exit_zero_tasks": 3,
+    "agent_exit_zero_rate": 1.0,
+    "non_zero_agent_exit_rate": 0.0,
+    "accepted_mean_prompt_tokens": 19840.0,
+    "accepted_mean_completion_tokens": 1557.0,
+    "accepted_mean_total_tokens": 21397.0,
+    "accepted_mean_steps": 5.333,
+    "accepted_mean_agent_seconds": 54.188,
+    "accepted_success_mean_total_tokens": 21397.0,
+    "mean_agent_seconds": 54.188,
+    "accepted_mean_request_latency_ms": 9167.538,
+    "accepted_mean_ttft_ms": 7485.865,
+    "accepted_mean_tpot_ms": 5.294,
+    "accepted_mean_itl_ms": 426.148,
+    "accepted_mean_prefill_tokens_per_s": 601.505,
+    "accepted_mean_decode_tokens_per_s": 125.451,
+    "accepted_mean_output_tokens_per_s": 24.277,
+    "official_backend_runs": 3,
+    "usage_missing_runs": 0
+  }
+}

@@ -10,12 +10,35 @@ context:
   max_history_messages: 40      # 基础历史截断：保留的最近消息数
   max_observation_chars: 6000   # 历史中单条观测的最大字符数
   repo_map_max_files: 150       # 系统提示词中仓库地图的最大文件数
+  # 记忆管理实现：hierarchical（分层记忆 + 相关性摘要压缩 + 安全配对截断，默认）
+  #               sliding（MVP 滑动窗口）；环境变量 AGENT_MEMORY_MODE 可覆盖
+  memory_mode: hierarchical
+  summary_max_chars: 1200       # 分层记忆压缩摘要最大字符数
+  summary_top_k: 5              # 压缩时按相关性保留的片段数
+  max_context_chars: 48000      # 动态压缩触发阈值（估算上下文字符数；0 表示仅按消息数触发）
+  # 长程多轮任务的 Prompt 预算保护（需注入真实 tokenizer 计数时强制生效；estimated_bytes 默认只观测）
+  max_cache_len: 8192           # 推理服务上下文容量（与 --max-cache-len 一致）
+  max_prompt_tokens: 5600       # 单轮 prompt Token 上限（压力测试：6000 近 OOM，7000 OOM；5600 冷启动实测峰值约 25.5GB / 32.6GB）
+  prompt_safety_margin: 64      # 计数/模板差异安全余量
+  enforce_estimated_budget: false  # true 表示无 tokenizer 时也用 estimated_bytes 强制约束
+  tokenizer_path: ""            # 模型 tokenizer 目录（也可用 INFINILM_TOKENIZER_PATH 覆盖）
 
 tools:
   command_timeout_seconds: 180  # run_command 默认超时
   search_max_results: 50        # search_code 默认最大结果数
   ignored_dirs: [".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".mypy_cache", ".pytest_cache"]
 
-# 推理策略（recipe）：baseline 固定预算 / stage_aware 阶段感知预算
+# 推理策略（recipe）：baseline 固定预算 / stage_aware 阶段感知预算 / feedback_v1 反馈驱动自适应策略
 recipe:
   policy: baseline
+  # feedback_v1 配置（policy: feedback_v1 时生效；数值用于离线实验，真实环境以运行记录为准）
+  feedback_v1:
+    feedback_enabled: true
+    thinking_mode: "off"        # 明确枚举字符串："off" / "on" / "auto"（auto 需实测逐轮切换后启用）
+    context_limit: 8192         # 上下文窗口容量 L（Token）
+    output_limit: 512           # 单轮输出上限 H（Token）
+    reserve_tokens: 1024        # 为后续验证与收尾预留 V（Token）
+    safety_margin: 64           # 输入计数误差留量 δ（Token）
+    min_output_tokens: 128      # 允许生成的最小输出上限 M
+    reserve_seconds: 30         # 剩余时间不足时不发起额外反思（秒）
+    max_reflections_per_task: 2 # 单任务最多反思次数

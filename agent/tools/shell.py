@@ -54,14 +54,17 @@ class RunCommandTool(Tool):
             sections.append("--- stdout ---\n" + completed.stdout)
         if completed.stderr:
             sections.append("--- stderr ---\n" + completed.stderr)
+        full_output = "\n".join(sections)
+        rendered_output = truncate_text(full_output, 20_000, keep_tail=True)
         return ToolResult(
             ok=(returncode == 0),
-            output=truncate_text("\n".join(sections), 20_000, keep_tail=True),
+            output=rendered_output,
             error="" if returncode == 0 else f"command exited with code {returncode}",
             metadata={
                 "command": command,
                 "returncode": returncode,
                 "stdout": completed.stdout,
                 "stderr": completed.stderr,
+                "output_truncated": len(rendered_output) != len(full_output),
             },
         )

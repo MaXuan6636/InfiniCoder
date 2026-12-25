@@ -1,0 +1,8 @@
+{
+  "id": "shop-coupon-feature",
+  "type": "feature",
+  "language": "python",
+  "difficulty": "medium",
+  "long_horizon": true,
+  "acceptance": "修复 apply_discount 边界；实现 apply_coupon；扩展 order_total 支持 coupon 且兼容旧调用；全部测试与独立验收通过"
+}
