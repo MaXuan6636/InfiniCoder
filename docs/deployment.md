@@ -89,33 +89,25 @@ python -m unittest tests.test_infinilm_service.LiveInfiniLMServiceTest -v
 
 ## 6. 通过 SSH 隧道连接远程 InfiniLM 服务（团队开发）
 
-远程推理服务部署在 GPU 服务器上，仅开放 SSH 端口 `32222`，不直接暴露公网 `8000`。每位开发者在自己本机 / WSL 中建立 SSH 本地端口转发，然后通过本机 HTTP 地址访问远程 InfiniLM：
+远程推理服务部署在 GPU 服务器上，仅开放 SSH 端口，不直接暴露公网 `8000`。每位开发者在自己本机 / WSL 中建立 SSH 本地端口转发，然后通过本机 HTTP 地址访问远程 InfiniLM（服务器地址、SSH 端口与登录账号向管理员单独获取，不要写入仓库）：
 
 ### 6.1 建立 SSH 隧道
 
-在 WSL / Linux / macOS 终端执行（将 `<服务器密码>` 替换为管理员单独私发的服务器密码，不要提交真实密码）：
-
-```bash
-sshpass -p '<服务器密码>' ssh -N \
-  -o ServerAliveInterval=30 \
-  -p 32222 \
-  -L 127.0.0.1:8000:127.0.0.1:8000 \
-  root+vm-CtNTK1O9tZ3WdLgz@39.145.28.59
-```
-
-若本机未安装 `sshpass`（WSL 可执行 `sudo apt-get install sshpass`），也可以省略 `sshpass`，按提示交互输入密码：
+在 WSL / Linux / macOS 终端执行（占位符参数由管理员单独提供，不要提交真实账号与密码）：
 
 ```bash
 ssh -N \
   -o ServerAliveInterval=30 \
-  -p 32222 \
+  -p <SSH_PORT> \
   -L 127.0.0.1:8000:127.0.0.1:8000 \
-  root+vm-CtNTK1O9tZ3WdLgz@39.145.28.59
+  <SSH_USER>@<SERVER_HOST>
 ```
+
+按提示交互输入密码；建议配置 SSH 公钥登录，避免在命令行或脚本中保存密码。
 
 说明：
 
-- 首次连接按提示输入服务器密码；建议后续配置 SSH 公钥登录。
+- 首次连接按提示输入密码；建议后续配置 SSH 公钥登录。
 - 该命令会占用当前终端，保持运行即可；按 `Ctrl+C` 关闭隧道。
 - 若本机 `8000` 已被本地服务占用，可改为 `-L 127.0.0.1:18000:127.0.0.1:8000`，并相应修改 `.env` 中的 `INFINILM_BASE_URL`。
 - 团队多人可以各自建立隧道，共同访问同一台推理服务器；当前静态缓存下请求会排队串行处理。
