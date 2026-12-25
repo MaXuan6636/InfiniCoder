@@ -30,6 +30,7 @@ class InfiniLMClient(OpenAICompatibleClient):
         supports_temperature: bool = True,
         extra_body: dict | None = None,
         native_tool_calls: bool = True,
+        stream: bool = False,
     ):
         # 原生工具调用：请求顶层携带 tools，并把 assistant tool_calls 与 role:"tool" 回填进历史。
         self.native_tool_calls = bool(native_tool_calls)
@@ -44,4 +45,5 @@ class InfiniLMClient(OpenAICompatibleClient):
             max_tokens_field=max_tokens_field,
             supports_temperature=supports_temperature,
             extra_body=extra_body,
+            stream=stream,
         )

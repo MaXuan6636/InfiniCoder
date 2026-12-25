@@ -19,6 +19,7 @@ from .budget import Budget
 from .config import DEFAULT_AGENT_CONFIG, DEFAULT_MODEL_CONFIG, build_llm_client, load_yaml_config
 from .context import build_system_prompt, load_prompts, truncate_text
 from .context_budget import compact_messages_for_budget
+from .inference_metrics import summarize_inference_metrics
 from .llm.base import LLMClient
 from .llm.prompt_tokenizer import build_prompt_tokenizer
 from .llm.tool_parser import parse_tool_calls
@@ -123,6 +124,8 @@ class AgentController:
         self.tool_counts: Counter = Counter()
         self.llm_calls = 0
         self.llm_latency_ms = 0.0
+        self.request_latencies_ms: list[float] = []
+        self.request_timings: list[dict] = []
         self.failure_count = 0
         self.failure_fingerprints: Counter = Counter()
         self.repeated_actions: Counter = Counter()
@@ -489,6 +492,8 @@ class AgentController:
         self.tool_counts.clear()
         self.llm_calls = 0
         self.llm_latency_ms = 0.0
+        self.request_latencies_ms = []
+        self.request_timings = []
         self.failure_count = 0
         self.failure_fingerprints.clear()
         self.repeated_actions.clear()
@@ -551,6 +556,9 @@ class AgentController:
                 "llm": {
                     "calls": self.llm_calls,
                     "total_latency_ms": round(self.llm_latency_ms, 3),
+                    "inference_metrics": summarize_inference_metrics(
+                        self.request_timings, self.request_latencies_ms
+                    ),
                     "usage_missing": self.recipe_usage_missing,
                     "http_retries": self.recipe_http_retries,
                     "retry_cost": "unknown" if self.recipe_http_retries else 0,
@@ -856,6 +864,16 @@ class AgentController:
             self.budget.record_step(usage if usage else None)
             self.llm_calls += 1
             self.llm_latency_ms += response.latency_ms
+            self.request_latencies_ms.append(float(response.latency_ms or 0.0))
+            timings = dict(getattr(response, "timings", {}) or {})
+            self.request_timings.append(timings)
+            if timings:
+                self.logger.info(
+                    "INFERENCE TIMING measurement=%s e2e_ms=%s ttft_ms=%s tpot_ms=%s itl_ms=%s decode_tps=%s output_tps=%s",
+                    timings.get("measurement"), timings.get("e2e_latency_ms"), timings.get("ttft_ms"),
+                    timings.get("tpot_ms"), timings.get("itl_ms_mean"),
+                    timings.get("decode_tokens_per_s"), timings.get("output_tokens_per_s"),
+                )
             attempts = int(getattr(response, "attempts", 1) or 1)
             self.recipe_http_retries += max(0, attempts - 1)
             self.last_finish_reason = str(response.finish_reason or "")
@@ -909,6 +927,7 @@ class AgentController:
                     "usage": response.usage,
                     "usage_source": usage_source,
                     "latency_ms": round(response.latency_ms, 3),
+                    "timings": timings,
                     "recipe": recipe_record,
                 }
             )

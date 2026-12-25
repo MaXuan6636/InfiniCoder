@@ -26,6 +26,7 @@ class CloudLLMClient(OpenAICompatibleClient):
         max_tokens_field: str = "max_tokens",
         supports_temperature: bool = True,
         extra_body: dict | None = None,
+        stream: bool = False,
     ):
         if not base_url:
             raise ValueError("CloudLLMClient requires base_url (set CLOUD_API_BASE_URL or model.cloud.base_url)")
@@ -44,4 +45,5 @@ class CloudLLMClient(OpenAICompatibleClient):
             max_tokens_field=max_tokens_field,
             supports_temperature=supports_temperature,
             extra_body=extra_body,
+            stream=stream,
         )

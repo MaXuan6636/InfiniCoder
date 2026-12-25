@@ -94,6 +94,7 @@ DEFAULT_MODEL_CONFIG = {
             "supports_temperature": True,
             "extra_body": {},
             "native_tool_calls": True,
+            "stream": False,
         },
         "cloud": {
             "base_url": "",
@@ -107,6 +108,7 @@ DEFAULT_MODEL_CONFIG = {
             "max_tokens_field": "max_tokens",
             "supports_temperature": True,
             "extra_body": {},
+            "stream": False,
         },
     },
     "llm": {"timeout_seconds": None, "max_retries": None},
@@ -194,6 +196,7 @@ def build_llm_client(
             "max_tokens_field": section.get("max_tokens_field", "max_tokens"),
             "supports_temperature": bool(section.get("supports_temperature", True)),
             "extra_body": dict(section.get("extra_body") or {}),
+            "stream": bool(section.get("stream", False)),
         }
 
     if backend in _INFINILM_ALIASES:
