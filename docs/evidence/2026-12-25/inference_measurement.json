@@ -1,0 +1,588 @@
+{
+  "run_id": "inference_20261225T113933Z",
+  "timestamp": "20261225T113933Z",
+  "measurement": "streaming_chat_completions",
+  "model": "Qwen3.8-27B-GPTQ-G128-iinlm",
+  "prompts": [
+    {
+      "id": "short",
+      "prompt": "用一句话解释什么是二分查找。",
+      "runs": [
+        {
+          "run": 1,
+          "timings": {
+            "measurement": "stream",
+            "e2e_latency_ms": 477.831,
+            "ttft_ms": 109.962,
+            "tpot_ms": 15.328,
+            "itl_ms_mean": 15.306,
+            "itl_ms_p50": 15.592,
+            "itl_ms_p95": 15.684,
+            "decode_window_ms": 352.037,
+            "decode_tokens_per_s": 68.175,
+            "output_tokens_per_s": 52.32,
+            "prefill_tokens_per_s": 172.787,
+            "stream_chunks": 24
+          },
+          "usage": {
+            "prompt_tokens": 19,
+            "completion_tokens": 25,
+            "total_tokens": 44
+          },
+          "finish_reason": "stop",
+          "content_chars": 45,
+          "content_preview": "二分查找是一种在**有序**数据集中，通过每次将搜索范围缩小一半来高效定位目标元素的算法。",
+          "client_wall_ms": 477.935
+        },
+        {
+          "run": 2,
+          "timings": {
+            "measurement": "stream",
+            "e2e_latency_ms": 477.994,
+            "ttft_ms": 108.214,
+            "tpot_ms": 15.408,
+            "itl_ms_mean": 15.393,
+            "itl_ms_p50": 15.586,
+            "itl_ms_p95": 15.818,
+            "decode_window_ms": 354.034,
+            "decode_tokens_per_s": 67.79,
+            "output_tokens_per_s": 52.302,
+            "prefill_tokens_per_s": 175.578,
+            "stream_chunks": 24
+          },
+          "usage": {
+            "prompt_tokens": 19,
+            "completion_tokens": 25,
+            "total_tokens": 44
+          },
+          "finish_reason": "stop",
+          "content_chars": 45,
+          "content_preview": "二分查找是一种在**有序**数据集中，通过每次将搜索范围缩小一半来高效定位目标元素的算法。",
+          "client_wall_ms": 478.107
+        },
+        {
+          "run": 3,
+          "timings": {
+            "measurement": "stream",
+            "e2e_latency_ms": 477.606,
+            "ttft_ms": 106.141,
+            "tpot_ms": 15.478,
+            "itl_ms_mean": 15.476,
+            "itl_ms_p50": 15.57,
+            "itl_ms_p95": 15.731,
+            "decode_window_ms": 355.944,
+            "decode_tokens_per_s": 67.426,
+            "output_tokens_per_s": 52.344,
+            "prefill_tokens_per_s": 179.007,
+            "stream_chunks": 24
+          },
+          "usage": {
+            "prompt_tokens": 19,
+            "completion_tokens": 25,
+            "total_tokens": 44
+          },
+          "finish_reason": "stop",
+          "content_chars": 45,
+          "content_preview": "二分查找是一种在**有序**数据集中，通过每次将搜索范围缩小一半来高效定位目标元素的算法。",
+          "client_wall_ms": 477.717
+        },
+        {
+          "run": 4,
+          "timings": {
+            "measurement": "stream",
+            "e2e_latency_ms": 480.764,
+            "ttft_ms": 112.104,
+            "tpot_ms": 15.361,
+            "itl_ms_mean": 15.308,
+            "itl_ms_p50": 15.669,
+            "itl_ms_p95": 15.962,
+            "decode_window_ms": 352.083,
+            "decode_tokens_per_s": 68.166,
+            "output_tokens_per_s": 52.001,
+            "prefill_tokens_per_s": 169.486,
+            "stream_chunks": 24
+          },
+          "usage": {
+            "prompt_tokens": 19,
+            "completion_tokens": 25,
+            "total_tokens": 44
+          },
+          "finish_reason": "stop",
+          "content_chars": 45,
+          "content_preview": "二分查找是一种在**有序**数据集中，通过每次将搜索范围缩小一半来高效定位目标元素的算法。",
+          "client_wall_ms": 480.875
+        },
+        {
+          "run": 5,
+          "timings": {
+            "measurement": "stream",
+            "e2e_latency_ms": 479.686,
+            "ttft_ms": 111.168,
+            "tpot_ms": 15.355,
+            "itl_ms_mean": 15.299,
+            "itl_ms_p50": 15.619,
+            "itl_ms_p95": 15.911,
+            "decode_window_ms": 351.878,
+            "decode_tokens_per_s": 68.205,
+            "output_tokens_per_s": 52.117,
+            "prefill_tokens_per_s": 170.913,
+            "stream_chunks": 24
+          },
+          "usage": {
+            "prompt_tokens": 19,
+            "completion_tokens": 25,
+            "total_tokens": 44
+          },
+          "finish_reason": "stop",
+          "content_chars": 45,
+          "content_preview": "二分查找是一种在**有序**数据集中，通过每次将搜索范围缩小一半来高效定位目标元素的算法。",
+          "client_wall_ms": 479.795
+        }
+      ],
+      "summary": {
+        "ttft_ms": {
+          "count": 5,
+          "mean": 109.518,
+          "min": 106.141,
+          "max": 112.104,
+          "p50": 109.962,
+          "p95": 111.917
+        },
+        "tpot_ms": {
+          "count": 5,
+          "mean": 15.386,
+          "min": 15.328,
+          "max": 15.478,
+          "p50": 15.361,
+          "p95": 15.464
+        },
+        "itl_ms_mean": {
+          "count": 5,
+          "mean": 15.356,
+          "min": 15.299,
+          "max": 15.476,
+          "p50": 15.308,
+          "p95": 15.459
+        },
+        "itl_ms_p50": {
+          "count": 5,
+          "mean": 15.607,
+          "min": 15.57,
+          "max": 15.669,
+          "p50": 15.592,
+          "p95": 15.659
+        },
+        "itl_ms_p95": {
+          "count": 5,
+          "mean": 15.821,
+          "min": 15.684,
+          "max": 15.962,
+          "p50": 15.818,
+          "p95": 15.952
+        },
+        "e2e_latency_ms": {
+          "count": 5,
+          "mean": 478.776,
+          "min": 477.606,
+          "max": 480.764,
+          "p50": 477.994,
+          "p95": 480.548
+        },
+        "decode_window_ms": {
+          "count": 5,
+          "mean": 353.195,
+          "min": 351.878,
+          "max": 355.944,
+          "p50": 352.083,
+          "p95": 355.562
+        },
+        "decode_tokens_per_s": {
+          "count": 5,
+          "mean": 67.952,
+          "min": 67.426,
+          "max": 68.205,
+          "p50": 68.166,
+          "p95": 68.199
+        },
+        "output_tokens_per_s": {
+          "count": 5,
+          "mean": 52.217,
+          "min": 52.001,
+          "max": 52.344,
+          "p50": 52.302,
+          "p95": 52.339
+        },
+        "prefill_tokens_per_s": {
+          "count": 5,
+          "mean": 173.554,
+          "min": 169.486,
+          "max": 179.007,
+          "p50": 172.787,
+          "p95": 178.321
+        },
+        "stream_chunks": {
+          "count": 5,
+          "mean": 24.0,
+          "min": 24.0,
+          "max": 24.0,
+          "p50": 24.0,
+          "p95": 24.0
+        },
+        "request_latency_ms": {
+          "count": 5,
+          "mean": 478.886,
+          "min": 477.717,
+          "max": 480.875,
+          "p50": 478.107,
+          "p95": 480.659
+        },
+        "streamed_calls": 5,
+        "non_streaming_calls": 0,
+        "stream_chunks_total": 120
+      }
+    },
+    {
+      "id": "medium",
+      "prompt": "请用三段中文说明二分查找的前提条件、基本步骤和时间复杂度，并给出一个包含重复元素的边界案例注意事项。",
+      "runs": [
+        {
+          "run": 1,
+          "timings": {
+            "measurement": "stream",
+            "e2e_latency_ms": 2111.576,
+            "ttft_ms": 123.676,
+            "tpot_ms": 15.653,
+            "itl_ms_mean": 15.653,
+            "itl_ms_p50": 15.665,
+            "itl_ms_p95": 15.945,
+            "decode_window_ms": 1987.873,
+            "decode_tokens_per_s": 63.887,
+            "output_tokens_per_s": 60.618,
+            "prefill_tokens_per_s": 291.082,
+            "stream_chunks": 128
+          },
+          "usage": {
+            "prompt_tokens": 36,
+            "completion_tokens": 128,
+            "total_tokens": 164
+          },
+          "finish_reason": "length",
+          "content_chars": 230,
+          "content_preview": "二分查找的前提条件主要是数据必须处于**有序状态**（通常指升序或降序排列），且数据必须支持**随机访问**（即可以通过索引在常数时间内访问任意位置的元素，如数组或列表）。如果数据是无序的，或者存储在链表等不支持随机访问的结构中，则无法直接应用标准的二分查找算法。\n\n其基本步骤遵循“折半”逻辑：首先确定搜索区间的左右边界（通常用 `left` 和 `right` 表示），然后计算中间位置 `mid",
+          "client_wall_ms": 2111.716
+        },
+        {
+          "run": 2,
+          "timings": {
+            "measurement": "stream",
+            "e2e_latency_ms": 2115.25,
+            "ttft_ms": 122.55,
+            "tpot_ms": 15.691,
+            "itl_ms_mean": 15.69,
+            "itl_ms_p50": 15.668,
+            "itl_ms_p95": 15.987,
+            "decode_window_ms": 1992.667,
+            "decode_tokens_per_s": 63.734,
+            "output_tokens_per_s": 60.513,
+            "prefill_tokens_per_s": 293.757,
+            "stream_chunks": 128
+          },
+          "usage": {
+            "prompt_tokens": 36,
+            "completion_tokens": 128,
+            "total_tokens": 164
+          },
+          "finish_reason": "length",
+          "content_chars": 230,
+          "content_preview": "二分查找的前提条件主要是数据必须处于**有序状态**（通常指升序或降序排列），且数据必须支持**随机访问**（即可以通过索引在常数时间内访问任意位置的元素，如数组或列表）。如果数据是无序的，或者存储在链表等不支持随机访问的结构中，则无法直接应用标准的二分查找算法。\n\n其基本步骤遵循“折半”逻辑：首先确定搜索区间的左右边界（通常用 `left` 和 `right` 表示），然后计算中间位置 `mid",
+          "client_wall_ms": 2115.378
+        },
+        {
+          "run": 3,
+          "timings": {
+            "measurement": "stream",
+            "e2e_latency_ms": 2117.603,
+            "ttft_ms": 125.591,
+            "tpot_ms": 15.685,
+            "itl_ms_mean": 15.685,
+            "itl_ms_p50": 15.667,
+            "itl_ms_p95": 15.991,
+            "decode_window_ms": 1991.977,
+            "decode_tokens_per_s": 63.756,
+            "output_tokens_per_s": 60.446,
+            "prefill_tokens_per_s": 286.646,
+            "stream_chunks": 128
+          },
+          "usage": {
+            "prompt_tokens": 36,
+            "completion_tokens": 128,
+            "total_tokens": 164
+          },
+          "finish_reason": "length",
+          "content_chars": 230,
+          "content_preview": "二分查找的前提条件主要是数据必须处于**有序状态**（通常指升序或降序排列），且数据必须支持**随机访问**（即可以通过索引在常数时间内访问任意位置的元素，如数组或列表）。如果数据是无序的，或者存储在链表等不支持随机访问的结构中，则无法直接应用标准的二分查找算法。\n\n其基本步骤遵循“折半”逻辑：首先确定搜索区间的左右边界（通常用 `left` 和 `right` 表示），然后计算中间位置 `mid",
+          "client_wall_ms": 2117.731
+        },
+        {
+          "run": 4,
+          "timings": {
+            "measurement": "stream",
+            "e2e_latency_ms": 2118.509,
+            "ttft_ms": 128.243,
+            "tpot_ms": 15.671,
+            "itl_ms_mean": 15.671,
+            "itl_ms_p50": 15.648,
+            "itl_ms_p95": 15.941,
+            "decode_window_ms": 1990.242,
+            "decode_tokens_per_s": 63.811,
+            "output_tokens_per_s": 60.42,
+            "prefill_tokens_per_s": 280.718,
+            "stream_chunks": 128
+          },
+          "usage": {
+            "prompt_tokens": 36,
+            "completion_tokens": 128,
+            "total_tokens": 164
+          },
+          "finish_reason": "length",
+          "content_chars": 230,
+          "content_preview": "二分查找的前提条件主要是数据必须处于**有序状态**（通常指升序或降序排列），且数据必须支持**随机访问**（即可以通过索引在常数时间内访问任意位置的元素，如数组或列表）。如果数据是无序的，或者存储在链表等不支持随机访问的结构中，则无法直接应用标准的二分查找算法。\n\n其基本步骤遵循“折半”逻辑：首先确定搜索区间的左右边界（通常用 `left` 和 `right` 表示），然后计算中间位置 `mid",
+          "client_wall_ms": 2118.654
+        },
+        {
+          "run": 5,
+          "timings": {
+            "measurement": "stream",
+            "e2e_latency_ms": 2113.882,
+            "ttft_ms": 123.089,
+            "tpot_ms": 15.676,
+            "itl_ms_mean": 15.675,
+            "itl_ms_p50": 15.657,
+            "itl_ms_p95": 16.049,
+            "decode_window_ms": 1990.765,
+            "decode_tokens_per_s": 63.795,
+            "output_tokens_per_s": 60.552,
+            "prefill_tokens_per_s": 292.471,
+            "stream_chunks": 128
+          },
+          "usage": {
+            "prompt_tokens": 36,
+            "completion_tokens": 128,
+            "total_tokens": 164
+          },
+          "finish_reason": "length",
+          "content_chars": 230,
+          "content_preview": "二分查找的前提条件主要是数据必须处于**有序状态**（通常指升序或降序排列），且数据必须支持**随机访问**（即可以通过索引在常数时间内访问任意位置的元素，如数组或列表）。如果数据是无序的，或者存储在链表等不支持随机访问的结构中，则无法直接应用标准的二分查找算法。\n\n其基本步骤遵循“折半”逻辑：首先确定搜索区间的左右边界（通常用 `left` 和 `right` 表示），然后计算中间位置 `mid",
+          "client_wall_ms": 2114.008
+        }
+      ],
+      "summary": {
+        "ttft_ms": {
+          "count": 5,
+          "mean": 124.63,
+          "min": 122.55,
+          "max": 128.243,
+          "p50": 123.676,
+          "p95": 127.713
+        },
+        "tpot_ms": {
+          "count": 5,
+          "mean": 15.675,
+          "min": 15.653,
+          "max": 15.691,
+          "p50": 15.676,
+          "p95": 15.69
+        },
+        "itl_ms_mean": {
+          "count": 5,
+          "mean": 15.675,
+          "min": 15.653,
+          "max": 15.69,
+          "p50": 15.675,
+          "p95": 15.689
+        },
+        "itl_ms_p50": {
+          "count": 5,
+          "mean": 15.661,
+          "min": 15.648,
+          "max": 15.668,
+          "p50": 15.665,
+          "p95": 15.668
+        },
+        "itl_ms_p95": {
+          "count": 5,
+          "mean": 15.983,
+          "min": 15.941,
+          "max": 16.049,
+          "p50": 15.987,
+          "p95": 16.037
+        },
+        "e2e_latency_ms": {
+          "count": 5,
+          "mean": 2115.364,
+          "min": 2111.576,
+          "max": 2118.509,
+          "p50": 2115.25,
+          "p95": 2118.328
+        },
+        "decode_window_ms": {
+          "count": 5,
+          "mean": 1990.705,
+          "min": 1987.873,
+          "max": 1992.667,
+          "p50": 1990.765,
+          "p95": 1992.529
+        },
+        "decode_tokens_per_s": {
+          "count": 5,
+          "mean": 63.797,
+          "min": 63.734,
+          "max": 63.887,
+          "p50": 63.795,
+          "p95": 63.872
+        },
+        "output_tokens_per_s": {
+          "count": 5,
+          "mean": 60.51,
+          "min": 60.42,
+          "max": 60.618,
+          "p50": 60.513,
+          "p95": 60.605
+        },
+        "prefill_tokens_per_s": {
+          "count": 5,
+          "mean": 288.935,
+          "min": 280.718,
+          "max": 293.757,
+          "p50": 291.082,
+          "p95": 293.5
+        },
+        "stream_chunks": {
+          "count": 5,
+          "mean": 128.0,
+          "min": 128.0,
+          "max": 128.0,
+          "p50": 128.0,
+          "p95": 128.0
+        },
+        "request_latency_ms": {
+          "count": 5,
+          "mean": 2115.497,
+          "min": 2111.716,
+          "max": 2118.654,
+          "p50": 2115.378,
+          "p95": 2118.469
+        },
+        "streamed_calls": 5,
+        "non_streaming_calls": 0,
+        "stream_chunks_total": 640
+      }
+    }
+  ],
+  "runs_per_prompt": 5,
+  "warmup": 1,
+  "max_tokens": 128,
+  "temperature": 0.0,
+  "overall": {
+    "ttft_ms": {
+      "count": 10,
+      "mean": 117.074,
+      "min": 106.141,
+      "max": 128.243,
+      "p50": 117.327,
+      "p95": 127.05
+    },
+    "tpot_ms": {
+      "count": 10,
+      "mean": 15.531,
+      "min": 15.328,
+      "max": 15.691,
+      "p50": 15.566,
+      "p95": 15.688
+    },
+    "itl_ms_mean": {
+      "count": 10,
+      "mean": 15.516,
+      "min": 15.299,
+      "max": 15.69,
+      "p50": 15.565,
+      "p95": 15.688
+    },
+    "itl_ms_p50": {
+      "count": 10,
+      "mean": 15.634,
+      "min": 15.57,
+      "max": 15.669,
+      "p50": 15.652,
+      "p95": 15.669
+    },
+    "itl_ms_p95": {
+      "count": 10,
+      "mean": 15.902,
+      "min": 15.684,
+      "max": 16.049,
+      "p50": 15.943,
+      "p95": 16.023
+    },
+    "e2e_latency_ms": {
+      "count": 10,
+      "mean": 1297.07,
+      "min": 477.606,
+      "max": 2118.509,
+      "p50": 1296.17,
+      "p95": 2118.101
+    },
+    "decode_window_ms": {
+      "count": 10,
+      "mean": 1171.95,
+      "min": 351.878,
+      "max": 1992.667,
+      "p50": 1171.909,
+      "p95": 1992.357
+    },
+    "decode_tokens_per_s": {
+      "count": 10,
+      "mean": 65.874,
+      "min": 63.734,
+      "max": 68.205,
+      "p50": 65.656,
+      "p95": 68.192
+    },
+    "output_tokens_per_s": {
+      "count": 10,
+      "mean": 56.363,
+      "min": 52.001,
+      "max": 60.618,
+      "p50": 56.382,
+      "p95": 60.588
+    },
+    "prefill_tokens_per_s": {
+      "count": 10,
+      "mean": 231.245,
+      "min": 169.486,
+      "max": 293.757,
+      "p50": 229.863,
+      "p95": 293.178
+    },
+    "stream_chunks": {
+      "count": 10,
+      "mean": 76.0,
+      "min": 24.0,
+      "max": 128.0,
+      "p50": 76.0,
+      "p95": 128.0
+    },
+    "request_latency_ms": {
+      "count": 10,
+      "mean": 1297.07,
+      "min": 477.606,
+      "max": 2118.509,
+      "p50": 1296.17,
+      "p95": 2118.101
+    },
+    "streamed_calls": 10,
+    "non_streaming_calls": 0,
+    "stream_chunks_total": 760
+  },
+  "endpoint": "local SSH tunnel -> http://127.0.0.1:8000/v1"
+}

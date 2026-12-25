@@ -31,6 +31,9 @@ cp .env.example .env
 
 # 4. 一键离线策略演示（无需 GPU/推理服务；验证策略决策与 HTTP 请求行为）
 python3 -m devtools.run_recipe_demo --offline --output-dir /tmp/infinicoder-recipe-demo
+
+# 5. 统一基准评测（真实 InfiniLM 后端；--dry-run / --list / --backend mock 可先验证脚本）
+python3 -m devtools.run_benchmarks --backend infinilm --output-dir /tmp/infinicoder-benchmarks
 ```
 
 ## 目录结构
@@ -58,12 +61,13 @@ python3 -m devtools.run_recipe_demo --offline --output-dir /tmp/infinicoder-reci
 │   ├── tools/            # 工具执行（成员 B）：文件、搜索、编辑、Shell、Git、finish
 │   ├── retrieval/        # 代码检索（成员 B）：仓库地图、关键词搜索、AST 符号、依赖图
 │   ├── testing/          # 测试闭环（成员 B）：测试发现、执行、错误分析、回归对比
-│   └── memory/           # 记忆管理（成员 A）：任务记忆、执行轨迹、基础截断
-├── devtools/             # 本地协议 mock 服务、脚本化 HTTP 服务与离线策略演示
-├── benchmarks/           # 自建评测任务集
+│   └── memory/           # 记忆管理（成员 A）：分层记忆、相关性摘要压缩、安全配对截断（可选滑动窗口）
+├── devtools/             # 本地协议 mock 服务、脚本化 HTTP 服务、离线策略演示与统一基准评测脚本
+├── deploy/infinilm/      # InfiniLM 本地修改 overlay、模型转换脚本与离线构建依赖归档
+├── benchmarks/           # 自建评测任务集与独立验收脚本
 ├── examples/             # 演示任务与 recipe_demo 脱敏样例
 ├── tests/                # 单元测试与端到端冒烟测试
-└── docs/                 # 架构、部署说明、技术报告提纲、赛题与计划文档（plan/）
+└── docs/                 # 架构、部署说明、中期报告、赛题与计划文档（plan/）
 ```
 
 ## 统一接口契约
@@ -106,9 +110,64 @@ def run_agent(repo_path, task_file, output_dir):   # agent/controller.py -> run_
 
 `metrics.json` 中额外记录：`run_kind`（`offline_fixture` / `mock_http` / `infinilm_dev`）、
 `recipe`（`policy`、`clamp_count`、`interventions`、`truncations`、`usage_missing`、
-`reflections_committed`、`http_retries`、`decision_count`、`count_source`、`stop_reason`）。
+`reflections_committed`、`http_retries`、`decision_count`、`count_source`、`stop_reason`）、
+`memory`（分层记忆压缩 / 截断 / 相关性统计）、`test_discovery`（检测到的项目语言与建议测试命令）
+与 `regression`（修改前基线与回归命令列表）。
+`llm.inference_metrics` 汇总每次请求的流式性能指标（`agent/inference_metrics.py`）：
+TTFT（首 token 延迟）、TPOT（每输出 token 耗时）、ITL（流式分片间隔 mean/p50/p95）、
+decode/output/prefill 吞吐量、请求延迟 mean/p50/p95，以及流式调用数与分片总数。
 `usage_missing` 表示服务端未返回可用 usage（无法从输入/输出重建时记为缺失，不伪造 Token）；
 `http_retries` 统计底层 HTTP 重试，重试消耗的 Token 标记为 `unknown`。
+
+## 推理性能指标与流式请求
+
+`configs/model.yaml` 中 `model.infinilm.stream: true` 启用 SSE 流式请求
+（自动携带 `stream_options.include_usage=true`）。客户端逐请求记录
+`timings` 到 `trajectory.jsonl` 与 `metrics.json`；若服务端返回普通 JSON
+（如 mock 服务）会自动回退为非流式解析。指标定义：
+
+- **TTFT**（ms）：请求发出到首个非空 `content`/`tool_call` delta；
+- **TPOT**（ms/token）：`(E2E - TTFT) / (completion_tokens - 1)`；
+- **ITL**（ms）：相邻流式分片到达间隔；
+- **decode throughput**（tokens/s）：`(completion_tokens - 1) / (末 token 时间 - 首 token 时间)`；
+- **output throughput**（tokens/s）：`completion_tokens / E2E`；
+- **prefill throughput**（tokens/s）：`prompt_tokens / TTFT`（含客户端/网络开销）。
+
+独立微基准工具：
+
+```bash
+python3 -m devtools.measure_inference --runs 5 --warmup 1 --max-tokens 128 \
+  --output-dir /tmp/infinicoder-inference-metrics
+```
+
+真实基准评测结果见 `docs/evidence/2026-12-25/`。
+
+## 记忆管理
+
+默认启用分层记忆 `HierarchicalMemory`，在 `configs/agent.yaml` 的 `context` 中配置：
+
+- `memory_mode`: `hierarchical`（默认）/ `sliding`，也可用环境变量 `AGENT_MEMORY_MODE` 覆盖；
+- `max_history_messages` / `max_observation_chars`：消息窗口与单条观测上限；
+- `max_context_chars`：上下文字符预算阈值（默认 48000），与消息数双阈值触发动态压缩；
+- `summary_max_chars` / `summary_top_k`：相关性摘要的长度与保留片段数。
+
+分层记忆维护任务层（TaskState：关键词、已改文件、阶段）、工作记忆（消息历史）与长期层
+（仓库路径/符号与失败指纹）；压缩时保留 system 与首条任务，剥离孤立工具消息并扫描待回填
+`tool_call_id` 集合以保证回填配对完整，再将高相关旧消息提炼为结构化摘要，长期记忆追加在
+消息列表末尾以保持前缀稳定。`sliding` 模式使用较简单的滑动窗口 `ExecutionMemory`。
+
+## 统一基准评测与测试发现
+
+- 运行入口 `run_agent.sh` 在 InfiniLM 后端会先探测 `/health`（不可用返回退出码 2；mock / cloud
+  跳过；`SKIP_HEALTH_CHECK=1` 可跳过）；可选 `--backend infinilm|cloud|mock` 覆盖后端配置。
+- 主控启动时通过 `agent/testing/test_discovery.py` 检测项目语言与建议测试命令并写入系统提示词；
+  首次编辑前的 `run_command` 结果记录为回归基线，编辑后同一命令由通过变为失败时追加
+  `[regression]` 观测提示。
+- `python3 -m devtools.run_benchmarks --backend infinilm --output-dir <dir>` 依次运行
+  `benchmarks/tasks/` 下任务（干净副本 → `run_agent.sh` → 独立 `test.sh`），输出
+  `summary.json` / `summary.md`（含任务级 TTFT/TPOT/ITL 与吞吐量汇总）；详见 `benchmarks/README.md`。
+- `python3 -m devtools.measure_inference` 可对真实流式接口做独立推理性能微基准，输出
+  `summary.json` / `summary.md`。
 
 ## 推理策略（feedback_v1）
 
@@ -179,8 +238,10 @@ devtools/infinilm_ctl.sh status|health|start|stop|restart|ensure-healthy|logs [N
 ## 开发与测试
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m pytest -q tests
 python3 -m devtools.run_recipe_demo --offline --output-dir /tmp/infinicoder-recipe-demo
+python3 -m devtools.run_benchmarks --list
+python3 -m devtools.measure_inference --help
 ```
 
 离线演示脱敏样例与复现说明见 `examples/recipe_demo/`。
