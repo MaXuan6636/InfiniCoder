@@ -151,7 +151,7 @@ cd /data/InfiniCoder
 
 ## 8. 当前限制与后续建议
 
-- **远程服务器补丁尚未版本化**：`/data/InfiniLM` 上的 C++ 与 Python 修改目前只存在于服务器工作区，建议整理成 patch 或独立 fork/分支，避免服务器释放后丢失。
+- **远程服务器补丁已归档**：`/data/InfiniLM` 上的 C++ 与 Python 修改已整理到 `deploy/infinilm/overlay/`，模型转换与依赖脚本在 `deploy/infinilm/scripts/` 与 `vendor/`，重部署步骤见 `docs/infinilm_redeploy_guide.md`（原服务器工作区可不再依赖）。
 - **注意力后端**：当前仅静态 KV cache 可用；如需更长上下文或更高吞吐，可补齐 `FlashAttnVarlenFunc` 并切换到 paged attention。
 - **进一步节省显存（可选）**：
   - 移除纯文本任务不使用的 vision tower 权重（约 0.86 GiB）。

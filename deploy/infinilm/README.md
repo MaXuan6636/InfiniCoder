@@ -21,6 +21,7 @@
   - `cutlass.tar.gz`：CUTLASS 4.2.0.0 的 `cutlass_library/source` 目录内容。
   - `vllm_minimal.tar.gz`：vLLM marlin 最小源码（`csrc/core/scalar_type.hpp` 等）。
   - `nlohmann_json.tar.gz`：nlohmann/json 源码。
+- `MODEL_SHA256SUMS`：转换后模型 `Qwen3.8-27B-GPTQ-G128-iinlm` 的权重、配置与 tokenizer 文件 SHA256 校验清单（2026-12-25 于开发服务器计算；在模型目录内执行 `sha256sum -c MODEL_SHA256SUMS` 校验）。
 
 ## 快速使用
 

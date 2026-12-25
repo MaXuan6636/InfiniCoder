@@ -166,11 +166,12 @@ chmod +x run_agent.sh   # 若文件无可执行权限
 - [x] 已记录当前开发验证环境与接口路径：RTX 5090 32GB、Ubuntu 24.04、CUDA 12.8、PyTorch 2.6.0a0、InfiniLM commit `1510c26127cefce87056cab15386e75e135e4aad`（含本地修复）、模型 `Qwen3.8-27B-GPTQ-G128`（转换为 `Qwen3.8-27B-GPTQ-G128-iinlm`），以及 OpenAI 兼容接口 `/health`、`/v1/models`、`/v1/chat/completions` 与原生工具调用协议。
 - [x] 已按验证环境更新 `start_model.sh` 入口与参数（`--max-cache-len 8192`、`--max-new-tokens 512`、`--temperature 0.0`、`--tool-call-parser qwen3_coder`、`--disable-prefix-caching` 等）；等价启动参数已在真实 InfiniLM + RTX 5090 环境通过端到端 Agent case 验证，验证记录见 `docs/infinilm_deployment_progress.md`。
 - [x] 正式 InfiniLM 与 Mock / 云端结果已通过输出中的 `backend`、`is_official_backend` 字段区分，并在部署进展文档中明确 Mock / 云端结果不得混入正式实验数据。
-- [ ] 模型权重来源与转换步骤已写入部署进展文档，但模型文件校验信息尚未补充完整。
+- [x] InfiniLM 本地修改、模型转换与离线构建依赖已归档于 `deploy/infinilm/`，完整重部署步骤见 `docs/infinilm_redeploy_guide.md`。
+- [x] 模型权重、配置与 tokenizer 的 SHA256 校验清单已生成并归档于 `deploy/infinilm/MODEL_SHA256SUMS`。
 
 ### 仍需完成（正式交付前）
 
 - [ ] 与组委会最终确认指定模型权重版本、评测硬件、驱动与 InfiniLM 版本，并在组委会正式环境中复核。
 - [ ] 在组委会环境中完整回归 `start_model.sh`、`install.sh` 与 `run_agent.sh` 自动化接口。
-- [ ] 构建并验证 `Dockerfile` / 可复现运行环境镜像；补充模型权重来源、版本与文件校验信息（如 SHA256）。
+- [ ] 构建并验证 `Dockerfile` / 可复现运行环境镜像。
 - [ ] 为 Mock、云端和正式 InfiniLM 实验结果建立独立归档记录，避免不同后端结果混用。
