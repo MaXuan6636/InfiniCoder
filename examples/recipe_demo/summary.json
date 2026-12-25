@@ -1,0 +1,186 @@
+{
+  "offline": true,
+  "run_kind": "mock_http",
+  "task_id": "ledger-discount-clamp",
+  "simulation_notice": "Model responses and token usage are simulated by a local scripted mock HTTP server. This demo compares policy decisions and HTTP request transport only; it is not evidence of real model capability or real token savings.",
+  "precheck": {
+    "functional_pass_on_unmodified": false,
+    "compatibility_pass_on_unmodified": true,
+    "acceptance_exit": 1,
+    "expected": "functional FAIL, compatibility PASS"
+  },
+  "groups": [
+    {
+      "group": "B0_baseline",
+      "run_kind": "mock_http",
+      "task_id": "ledger-discount-clamp",
+      "policy": "baseline",
+      "feedback_enabled": false,
+      "model": "mock-Qwen3.8-27B (scripted)",
+      "revision": "fixture-v1",
+      "dirty": true,
+      "agent_exit": 0,
+      "acceptance_exit": 0,
+      "functional_pass": true,
+      "compatibility_pass": true,
+      "steps": 7,
+      "llm_calls": 7,
+      "interventions": 0,
+      "clamp_count": 0,
+      "stop_reason": "finish_tool",
+      "prompt_tokens": 20236,
+      "completion_tokens": 488,
+      "usage_source": "simulated_mock_server",
+      "wall_seconds": 0.092,
+      "expected_budget_exit": false,
+      "reflection_prompt_requests": [],
+      "count_source": "estimated_bytes",
+      "changed_files": {
+        "added": [],
+        "modified": [
+          "ledger.py"
+        ],
+        "deleted": []
+      },
+      "passed": true
+    },
+    {
+      "group": "B2_stage_aware",
+      "run_kind": "mock_http",
+      "task_id": "ledger-discount-clamp",
+      "policy": "stage_aware",
+      "feedback_enabled": false,
+      "model": "mock-Qwen3.8-27B (scripted)",
+      "revision": "fixture-v1",
+      "dirty": true,
+      "agent_exit": 0,
+      "acceptance_exit": 0,
+      "functional_pass": true,
+      "compatibility_pass": true,
+      "steps": 7,
+      "llm_calls": 7,
+      "interventions": 0,
+      "clamp_count": 0,
+      "stop_reason": "finish_tool",
+      "prompt_tokens": 20244,
+      "completion_tokens": 488,
+      "usage_source": "simulated_mock_server",
+      "wall_seconds": 0.088,
+      "expected_budget_exit": false,
+      "reflection_prompt_requests": [],
+      "count_source": "estimated_bytes",
+      "changed_files": {
+        "added": [],
+        "modified": [
+          "ledger.py"
+        ],
+        "deleted": []
+      },
+      "passed": true
+    },
+    {
+      "group": "V1_budget",
+      "run_kind": "mock_http",
+      "task_id": "ledger-discount-clamp",
+      "policy": "feedback_v1",
+      "feedback_enabled": false,
+      "model": "mock-Qwen3.8-27B (scripted)",
+      "revision": "fixture-v1",
+      "dirty": true,
+      "agent_exit": 0,
+      "acceptance_exit": 0,
+      "functional_pass": true,
+      "compatibility_pass": true,
+      "steps": 7,
+      "llm_calls": 7,
+      "interventions": 0,
+      "clamp_count": 0,
+      "stop_reason": "finish_tool",
+      "prompt_tokens": 20231,
+      "completion_tokens": 488,
+      "usage_source": "simulated_mock_server",
+      "wall_seconds": 0.089,
+      "expected_budget_exit": false,
+      "reflection_prompt_requests": [],
+      "count_source": "offline_fixture_estimate",
+      "changed_files": {
+        "added": [],
+        "modified": [
+          "ledger.py"
+        ],
+        "deleted": []
+      },
+      "passed": true
+    },
+    {
+      "group": "V1_full",
+      "run_kind": "mock_http",
+      "task_id": "ledger-discount-clamp",
+      "policy": "feedback_v1",
+      "feedback_enabled": true,
+      "model": "mock-Qwen3.8-27B (scripted)",
+      "revision": "fixture-v1",
+      "dirty": true,
+      "agent_exit": 0,
+      "acceptance_exit": 0,
+      "functional_pass": true,
+      "compatibility_pass": true,
+      "steps": 7,
+      "llm_calls": 7,
+      "interventions": 1,
+      "clamp_count": 0,
+      "stop_reason": "finish_tool",
+      "prompt_tokens": 20247,
+      "completion_tokens": 488,
+      "usage_source": "simulated_mock_server",
+      "wall_seconds": 0.101,
+      "expected_budget_exit": false,
+      "reflection_prompt_requests": [
+        3
+      ],
+      "count_source": "offline_fixture_estimate",
+      "changed_files": {
+        "added": [],
+        "modified": [
+          "ledger.py"
+        ],
+        "deleted": []
+      },
+      "passed": true
+    },
+    {
+      "group": "V1_budget_stop",
+      "run_kind": "mock_http",
+      "task_id": "ledger-discount-clamp",
+      "policy": "feedback_v1",
+      "feedback_enabled": false,
+      "model": "mock-Qwen3.8-27B (scripted)",
+      "revision": "fixture-v1",
+      "dirty": false,
+      "agent_exit": 1,
+      "acceptance_exit": 1,
+      "functional_pass": false,
+      "compatibility_pass": true,
+      "steps": 0,
+      "llm_calls": 0,
+      "interventions": 0,
+      "clamp_count": 1,
+      "stop_reason": "context_budget_exhausted: context_room=-2115",
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "usage_source": "not_requested",
+      "wall_seconds": 0.005,
+      "expected_budget_exit": true,
+      "reflection_prompt_requests": [],
+      "count_source": "unknown",
+      "changed_files": {
+        "added": [],
+        "modified": [],
+        "deleted": []
+      },
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "errors": []
+}
