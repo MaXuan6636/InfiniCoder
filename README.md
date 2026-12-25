@@ -28,6 +28,9 @@ cp .env.example .env
 # 或用 Mock Client 验证流程（结果标记为非正式后端，不得混入正式实验数据）
 ./run_agent.sh --repo-path /tmp/demo-repo --task-file examples/demo_task.md \
   --output-dir /tmp/demo-out --mock
+
+# 4. 一键离线策略演示（无需 GPU/推理服务；验证策略决策与 HTTP 请求行为）
+python3 -m devtools.run_recipe_demo --offline --output-dir /tmp/infinicoder-recipe-demo
 ```
 
 ## 目录结构
@@ -51,13 +54,14 @@ cp .env.example .env
 │   ├── logging_utils.py  # agent.log 日志配置
 │   ├── llm/              # 推理接口（成员 C）：LLMClient 抽象、OpenAICompatibleClient 基类、
 │   │                     #   InfiniLMClient（正式）、CloudLLMClient（临时）、MockClient、工具调用解析
-│   ├── recipe/           # Agent-Aware Recipe（成员 C）：阶段感知推理预算
+│   ├── recipe/           # Agent-Aware Recipe（成员 C）：baseline / stage_aware / feedback_v1
 │   ├── tools/            # 工具执行（成员 B）：文件、搜索、编辑、Shell、Git、finish
 │   ├── retrieval/        # 代码检索（成员 B）：仓库地图、关键词搜索、AST 符号、依赖图
 │   ├── testing/          # 测试闭环（成员 B）：测试发现、执行、错误分析、回归对比
 │   └── memory/           # 记忆管理（成员 A）：任务记忆、执行轨迹、基础截断
+├── devtools/             # 本地协议 mock 服务、脚本化 HTTP 服务与离线策略演示
 ├── benchmarks/           # 自建评测任务集
-├── examples/             # 演示任务
+├── examples/             # 演示任务与 recipe_demo 脱敏样例
 ├── tests/                # 单元测试与端到端冒烟测试
 └── docs/                 # 架构、部署说明、技术报告提纲、赛题与计划文档（plan/）
 ```
@@ -98,12 +102,88 @@ def run_agent(repo_path, task_file, output_dir):   # agent/controller.py -> run_
 | `result.json` | 完成状态、结束原因、最终状态、退出码、后端与 `is_official_backend` 标记 |
 | `test_report.json` | 测试命令执行记录（有执行测试时生成） |
 | `final.patch` | `git diff` 辅助补丁（实际修改保留在仓库中） |
+| `recipe.jsonl` | 逐轮推理策略决策记录（策略、阶段、观测分类、动作、原因、额度、是否干预、思考请求值、结束原因、用量与延迟） |
+
+`metrics.json` 中额外记录：`run_kind`（`offline_fixture` / `mock_http` / `infinilm_dev`）、
+`recipe`（`policy`、`clamp_count`、`interventions`、`truncations`、`usage_missing`、
+`reflections_committed`、`http_retries`、`decision_count`、`count_source`、`stop_reason`）。
+`usage_missing` 表示服务端未返回可用 usage（无法从输入/输出重建时记为缺失，不伪造 Token）；
+`http_retries` 统计底层 HTTP 重试，重试消耗的 Token 标记为 `unknown`。
+
+## 推理策略（feedback_v1）
+
+默认策略保持 `baseline`（固定输出额度）。可在 `configs/agent.yaml` 的 `recipe.policy` 切换：
+
+- `baseline`：固定 `max_tokens` / `temperature`（默认行为兼容）；
+- `stage_aware`：按执行阶段调整输出额度（复用原有实现）；
+- `feedback_v1`：反馈驱动自适应策略，配置位于 `recipe.feedback_v1`，未知策略名会直接报错。
+
+`feedback_v1` 在每轮请求前按当前请求的完整输入、工具定义与可能的反馈提示计算联合预算
+`M = max(0, min(D, H, L - P - δ, R - P - V - δ))`（阶段目标 / 单轮上限 / 上下文余量 / 任务余量）。
+预算不足时直接以非零退出码停止，不会把 `0` 发给模型；`thinking_mode` 使用明确字符串
+`"off"` / `"on"` / `"auto"`。当前无模型同版本 tokenizer 时按紧凑 JSON 的 UTF-8 字节数估算
+并标记 `estimated_bytes`，此时窗口约束只进入显式标记的观测模式（仅执行阶段与单轮上限，
+未生效的窗口约束记录在决策 `limits` 中）；注入真实/固定计数器时才强制窗口约束。
+
+反馈触发依据独立的 unittest verbose 证据：在同一测试范围下完成过真实内容修改、失败用例集合
+不变且主错误指纹相同时判定停滞，同一事件最多反思一次（另受单任务上限与剩余时间余量约束），
+在完整工具回填之后仅向本轮请求消息副本追加一条提示，不污染历史。证据不完整（超时、截断、
+收集错误、摘要不完整等）一律判为 `unknown`；达到长度上限的残缺工具调用不执行编辑，原生多工具
+回填保持配对并跳过重复写操作。`thinking_mode=auto` 的逐请求开关只说明请求值，实际生效状态在
+缺少真实模板验证时记为 `unknown`。
+
+### 服务生命周期管理
+
+在运行 InfiniLM 的机器上可使用 `devtools/infinilm_ctl.sh` 管理服务：
+
+```bash
+devtools/infinilm_ctl.sh status|health|start|stop|restart|ensure-healthy|logs [N]
+```
+
+`restart` / `ensure-healthy` 可用于长任务前回收显存分配器高水位或恢复异常服务；
+压力测试与长程任务实测记录见 `docs/prompt_budget_and_long_task.md`。
+
+### 长程任务的 Prompt 预算保护
+
+长程多轮任务中历史会持续增长，单轮请求可能逼近或超过推理服务的 `--max-cache-len`（默认 8192）。
+主控在每次请求前按 `configs/agent.yaml` 的 `context` 配置执行 Prompt 预算保护：
+
+- `context.max_cache_len`：推理服务上下文容量（与 `start_model.sh` 的 `MAX_CACHE_LEN` 一致）；
+- `context.max_prompt_tokens`：单轮 prompt Token 上限（默认 5600；压力测试显示 6000 Token 仅余约 1.5 GiB 显存且 7000 Token 触发引擎 OOM；5600 Token 冷启动实测峰值约 25.5 GiB / 32.6 GiB）；
+- `context.prompt_safety_margin`：计数安全余量（默认 64）；
+- `context.tokenizer_path` 或环境变量 `INFINILM_TOKENIZER_PATH`：模型 tokenizer 目录，
+  使用同版本 tokenizer + Qwen 聊天模板做精确计数，`count_source=tokenizer_chat_template`；
+  未配置或加载失败时回退为紧凑 JSON 字节估算 `estimated_bytes`。
+
+当预算受限时，主控先按精确计数裁剪旧历史（保留 system、初始任务与末尾反馈提示，并保持
+`assistant.tool_calls` 与 `role:"tool"` 配对，插入压缩占位提示），重新计数后再按策略决定
+`max_tokens` 并二次校验；若裁剪后仍无法满足预算，则返回 `stop_context`，以非零退出码结束并
+落盘产物，不发送超限请求。`estimated_bytes` 估算可能严重高估，默认只记录窗口约束（观测模式），
+仅在 `context.enforce_estimated_budget: true` 时强制。
+
+服务端对超长输入的返回（`finish_reason=length`、内容为空、`completion_tokens=0` 且
+`prompt_tokens >= max_cache_len`）会被识别为输入上下文超限，记录 `context_rejections` 并立即
+停止，不再当作空工具调用继续重试。`metrics.json` 的 `recipe` 中新增 `context_compactions`、
+`context_messages_dropped`、`prompt_guard_stops`、`context_rejections`、`last_prompt_tokens`、
+`max_prompt_tokens`、`max_cache_len`。真实推理若要启用精确计数，请在 `.env` 中配置
+`INFINILM_TOKENIZER_PATH=<模型目录或本地 tokenizer 目录>`（目录需包含 `tokenizer.json` 与
+`tokenizer_config.json`）。
+
+演示组 `V1_budget_stop` 的预期预算退出单独断言；离线演示使用脚本化本地 HTTP 模拟服务
+（`run_kind=mock_http`），不可作为真实模型或正式 InfiniLM 结果。真实对照运行条件：
+通过 SSH 隧道或本地服务启动 InfiniLM（见 `docs/deployment.md`），`.env` 配置
+`AGENT_LLM_BACKEND=infinilm`、`INFINILM_BASE_URL`、`INFINILM_MODEL`，确认 `/health` 与
+`/v1/models` 可用，再按同一任务在干净副本上分别运行 `baseline` 与 `feedback_v1` 并保留外部
+验收退出码与用量；本地未连通服务时如实记录阻塞。
 
 ## 开发与测试
 
 ```bash
-python -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v
+python3 -m devtools.run_recipe_demo --offline --output-dir /tmp/infinicoder-recipe-demo
 ```
+
+离线演示脱敏样例与复现说明见 `examples/recipe_demo/`。
 
 分支约定：`feat/agent-core`（成员 A）、`feat/research-tools`（成员 B）、`feat/inference`（成员 C）。
 

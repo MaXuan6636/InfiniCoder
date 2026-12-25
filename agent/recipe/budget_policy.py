@@ -8,6 +8,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .feedback import Decision, FeedbackPolicy, Observation
+
+ALLOWED_POLICIES = ("baseline", "stage_aware", "feedback_v1")
+
 
 @dataclass
 class InferenceBudgetPolicy:
@@ -43,8 +47,41 @@ class InferenceBudgetPolicy:
                 options["max_tokens"] = min(options["max_tokens"], max(128, remaining_tokens // 4))
         return options
 
+    def observation_limits(self) -> dict:
+        return {}
 
-def build_policy(agent_config: dict, model_config: dict) -> InferenceBudgetPolicy:
+    def decide(self, observation: Observation) -> Decision:
+        """将旧策略统一为 Decision 接口；baseline / stage_aware 行为保持不变。"""
+        opts = self.build_options(
+            stage=observation.stage,
+            remaining_tokens=observation.remaining_tokens,
+            failure_count=observation.failure_count,
+            remaining_time=observation.remaining_seconds,
+        )
+        max_tokens = int(opts.get("max_tokens", self.default_max_tokens))
+        return Decision(
+            action="generate",
+            mode="direct",
+            reason=f"policy:{self.name}",
+            max_tokens=max_tokens,
+            thinking_requested=None,
+            intervention=False,
+            event_key="",
+            limits={
+                "target_tokens": max_tokens,
+                "count_source": observation.count_source,
+                "window_enforced": False,
+                "policy": self.name,
+            },
+            count_source=observation.count_source,
+            observation_class="not_applicable",
+        )
+
+    def commit_request(self, decision: Decision) -> bool:
+        return False
+
+
+def build_policy(agent_config: dict, model_config: dict, *, token_counter=None):
     import os
 
     recipe_cfg = agent_config.get("recipe") or {}
@@ -53,7 +90,23 @@ def build_policy(agent_config: dict, model_config: dict) -> InferenceBudgetPolic
     alias = {"cloud": "cloud", "openai": "cloud", "openai_compatible": "cloud"}.get(backend, "infinilm")
     backend_cfg = model_section.get(alias) if isinstance(model_section.get(alias), dict) else model_section
     backend_cfg = backend_cfg or {}
-    policy_name = str(recipe_cfg.get("policy", "baseline")).lower()
+    raw_policy = recipe_cfg.get("policy", "baseline")
+    policy_name = str(raw_policy).strip().lower()
+    if policy_name not in ALLOWED_POLICIES:
+        raise ValueError(
+            f"unknown recipe policy: {raw_policy!r} (expected one of: {', '.join(ALLOWED_POLICIES)})"
+        )
+    if policy_name == "feedback_v1":
+        feedback_cfg = recipe_cfg.get("feedback_v1") or {}
+        if not isinstance(feedback_cfg, dict):
+            raise ValueError("recipe.feedback_v1 must be a mapping")
+        return FeedbackPolicy(
+            config=feedback_cfg,
+            stages=dict(model_config.get("stages") or {}),
+            default_max_tokens=int(backend_cfg.get("max_tokens", 2048)),
+            default_temperature=float(backend_cfg.get("temperature", 0.0)),
+            token_counter=token_counter,
+        )
     return InferenceBudgetPolicy(
         name=policy_name,
         default_max_tokens=int(backend_cfg.get("max_tokens", 2048)),

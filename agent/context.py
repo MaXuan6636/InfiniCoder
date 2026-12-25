@@ -47,9 +47,14 @@ def build_system_prompt(
     native_tools: bool = False,
 ) -> str:
     protocol_key = "tool_protocol_native" if native_tools else "tool_protocol_text"
+    # 原生模式已通过 tools 字段提供完整 JSON Schema，系统提示中不再重复文本工具清单，节省上下文预算
+    tool_descriptions = (
+        "Tools are provided through the native function-calling interface; refer to the tool schemas in the request."
+        if native_tools else format_tool_schemas(tool_schemas)
+    )
     return prompts["system_prompt"].format(
         repo_map=repo_map,
-        tool_descriptions=format_tool_schemas(tool_schemas),
+        tool_descriptions=tool_descriptions,
         task=task,
         tool_protocol=prompts.get(protocol_key) or DEFAULT_PROMPTS[protocol_key],
     )

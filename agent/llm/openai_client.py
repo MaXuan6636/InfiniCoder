@@ -89,6 +89,8 @@ class OpenAICompatibleClient(LLMClient):
         payload: dict[str, Any] = {"model": self.model, "messages": messages}
         merged = {**self.default_options, **options}
         for key in _PASSTHROUGH_OPTIONS:
+            if key == "chat_template_kwargs":
+                continue  # 单独按字段合并，避免 extra_body 整体覆盖请求级开关
             value = merged.get(key)
             if value is None:
                 continue
@@ -98,7 +100,18 @@ class OpenAICompatibleClient(LLMClient):
                 payload[self.max_tokens_field] = value
                 continue
             payload[key] = value
-        payload.update(self.extra_body)
+        # extra_body 与请求级 chat_template_kwargs 逐字段合并：请求级优先，其余 extra 字段保留
+        extra = dict(self.extra_body or {})
+        extra_ctk = extra.pop("chat_template_kwargs", None)
+        payload.update(extra)
+        ctk: dict[str, Any] = {}
+        if isinstance(extra_ctk, dict):
+            ctk.update(extra_ctk)
+        request_ctk = merged.get("chat_template_kwargs")
+        if isinstance(request_ctk, dict):
+            ctk.update(request_ctk)
+        if ctk:
+            payload["chat_template_kwargs"] = ctk
         return payload
 
     def _headers(self) -> dict:
@@ -143,7 +156,7 @@ class OpenAICompatibleClient(LLMClient):
         for attempt in range(self.max_retries + 1):
             try:
                 data = self._post(payload)
-                return self._parse(data, time.perf_counter() - started)
+                return self._parse(data, time.perf_counter() - started, attempts=attempt + 1)
             except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, json.JSONDecodeError, OSError,
                     LLMRequestError) as exc:
                 last_error = exc
@@ -162,7 +175,7 @@ class OpenAICompatibleClient(LLMClient):
             f"{type(self).__name__} request failed after {self.max_retries + 1} attempts: {last_error}"
         )
 
-    def _parse(self, data: dict, latency_s: float) -> LLMResponse:
+    def _parse(self, data: dict, latency_s: float, attempts: int = 1) -> LLMResponse:
         choices = data.get("choices") or []
         if not choices:
             raise LLMRequestError(f"response has no choices: {str(data)[:500]}")
@@ -187,4 +200,5 @@ class OpenAICompatibleClient(LLMClient):
             usage=data.get("usage") or {},
             latency_ms=latency_s * 1000.0,
             raw=data,
+            attempts=max(1, int(attempts)),
         )

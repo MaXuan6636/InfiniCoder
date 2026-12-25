@@ -47,9 +47,31 @@ DEFAULT_AGENT_CONFIG = {
         "max_tool_output_chars": 8000,
         "max_tool_calls_per_step": 4,
     },
-    "context": {"max_history_messages": 40, "max_observation_chars": 6000, "repo_map_max_files": 150},
+    "context": {
+        "max_history_messages": 40,
+        "max_observation_chars": 6000,
+        "repo_map_max_files": 150,
+        "max_cache_len": 8192,
+        "max_prompt_tokens": 5600,
+        "prompt_safety_margin": 64,
+        "enforce_estimated_budget": False,
+        "tokenizer_path": "",
+    },
     "tools": {"command_timeout_seconds": 180, "search_max_results": 50, "ignored_dirs": []},
-    "recipe": {"policy": "baseline"},
+    "recipe": {
+        "policy": "baseline",
+        "feedback_v1": {
+            "feedback_enabled": True,
+            "thinking_mode": "off",
+            "context_limit": 8192,
+            "output_limit": 512,
+            "reserve_tokens": 1024,
+            "safety_margin": 64,
+            "min_output_tokens": 128,
+            "reserve_seconds": 30,
+            "max_reflections_per_task": 2,
+        },
+    },
 }
 
 DEFAULT_MODEL_CONFIG = {
