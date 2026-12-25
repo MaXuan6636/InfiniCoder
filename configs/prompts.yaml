@@ -19,7 +19,7 @@ system_prompt: |
   # Available tools
   {tool_descriptions}
 
-  # Current task
+  {test_hints}# Current task
   {task}
 
 # 文本协议（<tool_call> 标签）与原生 function calling 的协议说明，由 agent/context.py 按后端选择填入 {tool_protocol}

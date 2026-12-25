@@ -24,11 +24,14 @@ from .llm.prompt_tokenizer import build_prompt_tokenizer
 from .llm.tool_parser import parse_tool_calls
 from .memory.base import MemoryManager
 from .memory.execution_memory import ExecutionMemory
+from .memory.hierarchical_memory import HierarchicalMemory
 from .recipe.budget_policy import InferenceBudgetPolicy, build_policy
 from .recipe.feedback import Decision, Observation, REFLECTION_PROMPT, estimate_prompt_tokens, parse_unittest_evidence
 from .retrieval.repository_map import build_repo_map
 from .state import AgentState, next_state
 from .testing.error_analyzer import analyze_failure
+from .testing.regression import RegressionTracker
+from .testing.test_discovery import discover_project
 from .testing.test_runner import TestReport
 from .tools import ToolContext, ToolExecutor, build_default_executor
 from .tools.git import collect_patch
@@ -113,6 +116,9 @@ class AgentController:
 
         self.test_report = TestReport()
         self.native_tool_calls = bool(getattr(self.llm, "native_tool_calls", False))
+        self.project_info = discover_project(self.repo_path)
+        self.regression_tracker = RegressionTracker()
+        self._regression_warned: set[str] = set()
         self.state = AgentState.INIT
         self.tool_counts: Counter = Counter()
         self.llm_calls = 0
@@ -556,6 +562,12 @@ class AgentController:
                 "edit_operations": self.edit_log,
                 "failed_command_fingerprints": dict(self.failure_fingerprints),
                 "repeated_action_count": sum(1 for v in self.repeated_actions.values() if v > 1),
+                "memory": getattr(self.memory, "stats_dict", lambda: {})(),
+                "regression": self.regression_tracker.summary(),
+                "test_discovery": {
+                    "languages": list(self.project_info.languages),
+                    "suggested_test_commands": list(self.project_info.suggested_test_commands),
+                },
                 "recipe_policy": self.policy.name,
                 "stop_reason": self.stop_reason or reason or status,
                 "run_kind": self.run_kind,
@@ -623,11 +635,16 @@ class AgentController:
         system_prompt = build_system_prompt(
             self.prompts, repo_map, self.executor.schemas(), task_text,
             native_tools=self.native_tool_calls,
+            suggested_test_commands=self.project_info.suggested_test_commands,
         )
         self.memory.reset(system_prompt, task_text)
         self.state = AgentState.EXPLORE
         self.logger.info("AGENT START repo=%s output=%s", self.repo_path, self.output_dir)
         self.logger.info("TOOL PROTOCOL: %s", "native function calling" if self.native_tool_calls else "text <tool_call>")
+        self.logger.info("MEMORY: %s", type(self.memory).__name__)
+        if self.project_info.suggested_test_commands:
+            self.logger.info("TEST DISCOVERY: languages=%s suggested=%s",
+                             self.project_info.languages, self.project_info.suggested_test_commands)
         backend_name = getattr(self.llm, "backend_name", type(self.llm).__name__)
         is_official = bool(getattr(self.llm, "is_official", False))
         if is_official:
@@ -649,6 +666,9 @@ class AgentController:
                 self.stop_reason = reason
                 self.logger.warning("Budget exhausted before step %s: %s", self.budget.steps_used + 1, reason)
                 return reason, reason
+
+            if hasattr(self.memory, "task_state"):
+                self.memory.task_state.stage = self.state.value
 
             options = self.policy.build_options(
                 stage=self.state.value,
@@ -1158,10 +1178,16 @@ class AgentController:
         if name in EDIT_TOOLS and result.ok:
             self.edit_log.append({"step": self.budget.steps_used, "action": _EDIT_ACTIONS[name], **result.metadata})
             self.logger.info("CODE CHANGE: %s %s", _EDIT_ACTIONS[name], result.metadata.get("path", arguments.get("path", "?")))
+            if hasattr(self.memory, "record_edit"):
+                self.memory.record_edit(
+                    str(result.metadata.get("path", arguments.get("path", ""))),
+                    _EDIT_ACTIONS[name],
+                )
         if name == "run_command":
             meta = result.metadata
+            command = str(meta.get("command", arguments.get("command", "")))
             self.test_report.record(
-                command=str(meta.get("command", arguments.get("command", ""))),
+                command=command,
                 returncode=meta.get("returncode"),
                 ok=result.ok,
                 duration_ms=result.duration_ms,
@@ -1169,6 +1195,28 @@ class AgentController:
                 stderr=str(meta.get("stderr", "")),
                 timed_out=bool(meta.get("timed_out", False)),
             )
+            # 回归对比：记录首次编辑前的命令基线，编辑后同一命令由通过变为失败时提示模型。
+            if self.edit_revision == 0:
+                self.regression_tracker.record_baseline(command, result.ok)
+            elif command in self.regression_tracker.baseline:
+                self.regression_tracker.record_latest(command, result.ok)
+                if (
+                    not result.ok
+                    and command in self.regression_tracker.regressions()
+                    and command not in self._regression_warned
+                ):
+                    self._regression_warned.add(command)
+                    note = (
+                        "\n[regression] This command passed before the edits but now fails. "
+                        "Check that existing behavior and interfaces were not broken."
+                    )
+                    observation += note
+                    self.logger.warning("REGRESSION DETECTED: %s", command)
+                    self._trajectory({
+                        "type": "regression",
+                        "step": self.budget.steps_used,
+                        "command": command,
+                    })
             observe_fn = getattr(self.policy, "observe_test", None)
             try:
                 if callable(observe_fn):
@@ -1235,6 +1283,8 @@ class AgentController:
                 fingerprint = analyze_failure((meta.get("stdout", "") or "") + "\n" + (meta.get("stderr", "") or "") or result.error)
                 if fingerprint.fingerprint:
                     self.failure_fingerprints[fingerprint.fingerprint] += 1
+                    if hasattr(self.memory, "record_failure"):
+                        self.memory.record_failure(fingerprint.fingerprint, fingerprint.error_lines)
                 self.logger.info("TEST/COMMAND FAILED (failure_count=%d, fingerprint=%s): %s",
                                  self.failure_count, fingerprint.fingerprint, " | ".join(fingerprint.error_lines[:3])[:300])
                 self._trajectory({"type": "failure", "step": self.budget.steps_used,
@@ -1288,10 +1338,20 @@ def build_controller(
     )
     ctx = ToolContext(repo_path=Path(repo_path).resolve(), output_dir=Path(output_dir).resolve(), config=tools_section)
     executor = build_default_executor(ctx)
-    memory = ExecutionMemory(
+    memory_kwargs = dict(
         max_history_messages=int(context_section.get("max_history_messages", 40)),
         max_observation_chars=int(context_section.get("max_observation_chars", 6000)),
     )
+    memory_mode = str(os.environ.get("AGENT_MEMORY_MODE") or context_section.get("memory_mode", "hierarchical")).strip().lower()
+    if memory_mode == "hierarchical":
+        memory = HierarchicalMemory(
+            **memory_kwargs,
+            summary_max_chars=int(context_section.get("summary_max_chars", 1200)),
+            summary_top_k=int(context_section.get("summary_top_k", 5)),
+            max_context_chars=int(context_section.get("max_context_chars", 48000)),
+        )
+    else:
+        memory = ExecutionMemory(**memory_kwargs)
     llm = build_llm_client(model_cfg, backend_override=backend_override, mock_script=mock_script)
     if token_counter is None:
         token_counter = build_prompt_tokenizer(agent_cfg, model_cfg)
